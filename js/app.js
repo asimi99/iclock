@@ -553,29 +553,22 @@
 
   let playing = false, demoMuted = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const synth = (typeof speechSynthesis !== 'undefined') ? speechSynthesis : null;
-  // two different voices where the browser has them: one for the doctor, one for the patient
-  function voiceFor(who) {
-    if (!synth) return null;
-    const en = synth.getVoices().filter(v => /^en/i.test(v.lang));
-    if (!en.length) return null;
-    return who === 'Patient' ? (en[1] || en[0]) : en[0];
-  }
-  // long enough to read the caption, even where the browser has no voice or speaks very fast
-  function say(text, who) { return Promise.all([voice(text, who), wait(450 + text.length * 34)]); }
-  function voice(text, who) {
+  // each demo line is a recorded clip; if one will not play, its caption still stays up long enough to read
+  let clip = null, clipEnd = null;
+  function say(text, who, src) { return Promise.all([voice(src), wait(450 + text.length * 34)]); }
+  function voice(src) {
     return new Promise(res => {
-      const fallback = 500 + text.length * 55;
-      if (!synth || demoMuted || typeof SpeechSynthesisUtterance === 'undefined') { setTimeout(res, fallback); return; }
+      if (demoMuted || !src || typeof Audio === 'undefined') { res(); return; }
       let done = false; const end = () => { if (!done) { done = true; res(); } };
+      clipEnd = end;
       try {
-        const u = new SpeechSynthesisUtterance(text), v = voiceFor(who);
-        if (v) u.voice = v; u.lang = 'en-CA'; u.rate = 1.08; u.pitch = who === 'Patient' ? 1.25 : 0.95;
-        u.onend = end; u.onerror = end; synth.speak(u);
-      } catch (e) { setTimeout(end, fallback); }
-      setTimeout(end, fallback * 2 + 1500);          // never wait on a voice that does not answer
+        clip = new Audio(src); clip.onended = end; clip.onerror = end;
+        const p = clip.play(); if (p && p.catch) p.catch(end);
+      } catch (e) { end(); }
+      setTimeout(end, 20000);
     });
   }
+  function hush() { if (clip) { try { clip.pause(); } catch (e) {} clip = null; } if (clipEnd) { clipEnd(); clipEnd = null; } }
   function caption(who, text, kind) {
     let c = $('#demoCap');
     if (!who) { if (c) c.remove(); return; }
@@ -583,7 +576,7 @@
       c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
       c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button>';
       document.body.appendChild(c);
-      c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted && synth) synth.cancel(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
+      c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted) hush(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
     }
     c.dataset.who = who; c.dataset.kind = kind;
     c.querySelector('.who').textContent = who; c.querySelector('.said').textContent = text;
@@ -592,20 +585,20 @@
   }
   async function playDemo() {
     const btn = $('#demoBtn');
-    if (playing) { playing = false; if (synth) synth.cancel(); return; }
+    if (playing) { playing = false; hush(); return; }
     playing = true; btn.textContent = 'Stop demo';
     showView('chart');
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    if (synth) { synth.cancel(); synth.getVoices(); }
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=14';
     for (let i = 0; i < lines.length && playing; i++) {
       // the talk in the room first: heard, shown, and left off the chart
-      for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0]); await wait(180); }
+      let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
       if (!playing) break;
       const line = lines[i];
       caption('Doctor', line, 'call');
-      const spoken = say(line, 'Doctor');
+      const spoken = say(line, 'Doctor', at('c' + i));
       for (let k = 1; k <= line.length && playing; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
       interim.textContent = line;
       await spoken;
@@ -615,7 +608,7 @@
       await wait(500);
     }
     interim.textContent = '';
-    if (synth) synth.cancel();
+    hush();
     caption(null);
     playing = false; btn.textContent = 'Play demo exam';
   }
