@@ -523,6 +523,16 @@
       const hint = $('#typeHint');
       if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. What it charted is listed below.';
     });
+    // chart each finding as its sentence is finished, so the words and the drawing keep pace with each other
+    $('#typeBox').addEventListener('input', () => {
+      // a sentence is finished when its period or semicolon is followed by a space, or by a new line ("0.3" is not an end)
+      const box = $('#typeBox'), m = box.value.match(/^([\s\S]*(?:[.;]\s|\n))([^\n]*)$/);
+      if (!m || !m[1].replace(/[.;\s]/g, '')) return;
+      const parts = CH.typed(m[1]); if (!parts.length) return;
+      parts.forEach(p => hear(p, 'typed'));
+      box.value = m[2].replace(/^\s+/, '');
+      const hint = $('#typeHint'); if (hint) hint.textContent = 'Charted as you typed. Keep going, or press Enter for the last one.';
+    });
     $('#typeBox').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#typeForm').requestSubmit(); }
     });
@@ -541,26 +551,72 @@
 
   /* ══ Demo playback ═════════════════════════════════════════════════════ */
 
-  let playing = false;
+  let playing = false, demoMuted = false;
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  const synth = (typeof speechSynthesis !== 'undefined') ? speechSynthesis : null;
+  // two different voices where the browser has them: one for the doctor, one for the patient
+  function voiceFor(who) {
+    if (!synth) return null;
+    const en = synth.getVoices().filter(v => /^en/i.test(v.lang));
+    if (!en.length) return null;
+    return who === 'Patient' ? (en[1] || en[0]) : en[0];
+  }
+  // long enough to read the caption, even where the browser has no voice or speaks very fast
+  function say(text, who) { return Promise.all([voice(text, who), wait(450 + text.length * 34)]); }
+  function voice(text, who) {
+    return new Promise(res => {
+      const fallback = 500 + text.length * 55;
+      if (!synth || demoMuted || typeof SpeechSynthesisUtterance === 'undefined') { setTimeout(res, fallback); return; }
+      let done = false; const end = () => { if (!done) { done = true; res(); } };
+      try {
+        const u = new SpeechSynthesisUtterance(text), v = voiceFor(who);
+        if (v) u.voice = v; u.lang = 'en-CA'; u.rate = 1.08; u.pitch = who === 'Patient' ? 1.25 : 0.95;
+        u.onend = end; u.onerror = end; synth.speak(u);
+      } catch (e) { setTimeout(end, fallback); }
+      setTimeout(end, fallback * 2 + 1500);          // never wait on a voice that does not answer
+    });
+  }
+  function caption(who, text, kind) {
+    let c = $('#demoCap');
+    if (!who) { if (c) c.remove(); return; }
+    if (!c) {
+      c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
+      c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button>';
+      document.body.appendChild(c);
+      c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted && synth) synth.cancel(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
+    }
+    c.dataset.who = who; c.dataset.kind = kind;
+    c.querySelector('.who').textContent = who; c.querySelector('.said').textContent = text;
+    c.querySelector('.cap-tag').textContent = kind === 'talk' ? 'Ordinary talk, ignored' : 'Call-out, charted';
+    c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute';
+  }
   async function playDemo() {
     const btn = $('#demoBtn');
-    if (playing) { playing = false; return; }
+    if (playing) { playing = false; if (synth) synth.cancel(); return; }
     playing = true; btn.textContent = 'Stop demo';
     showView('chart');
-    const lines = CH.demo.load(state.demo || 'tear', 'stage');
+    const key = state.demo || 'tear';
+    const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
+    if (synth) { synth.cancel(); synth.getVoices(); }
     for (let i = 0; i < lines.length && playing; i++) {
+      // the talk in the room first: heard, shown, and left off the chart
+      for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0]); await wait(180); }
+      if (!playing) break;
       const line = lines[i];
+      caption('Doctor', line, 'call');
+      const spoken = say(line, 'Doctor');
       for (let k = 1; k <= line.length && playing; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
       interim.textContent = line;
-      await wait(260);
+      await spoken;
       if (!playing) break;
       interim.textContent = '';
       hear(line, 'demo');
-      await wait(900);
+      await wait(500);
     }
     interim.textContent = '';
+    if (synth) synth.cancel();
+    caption(null);
     playing = false; btn.textContent = 'Play demo exam';
   }
 

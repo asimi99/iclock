@@ -432,3 +432,29 @@ body.compact .empty-hint.show { display: block; }
   .book { border-left-width: 1px; }
   .book button { display: none; }
 }
+
+
+/* ── a calmer, more app-like shell ── */
+.bar { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+.console { background: var(--bg); gap: 12px; padding: 16px 14px 12px; }
+.type { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.type textarea { border-radius: 10px; border-color: var(--line); }
+.type button[type="submit"] { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 10px; padding: 8px 16px; font-weight: 650; }
+.log { border-top: 0; padding-top: 0; gap: 6px; scrollbar-width: thin; }
+.log li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.log li.miss { background: transparent; border-style: dashed; }
+.chip { border-radius: 7px; }
+.console-actions button { border-radius: 10px; }
+.tabs { gap: 4px; border-bottom: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; width: fit-content; max-width: 100%; }
+.tabs button:not(.plain) { border-radius: 9px; border-bottom: 0; margin-bottom: 0; padding: 7px 16px; font-weight: 600; }
+.tabs button[aria-selected="true"]:not(.plain) { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+
+/* demo captions: who is speaking, and whether it was charted */
+.demo-cap { position: fixed; z-index: 60; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(680px, calc(100vw - 24px)); display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.demo-cap .who { grid-row: 1 / span 2; align-self: start; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--fg); }
+.demo-cap[data-who="Patient"] .who { background: var(--os-soft); color: var(--os); }
+.demo-cap .said { font-size: 15px; line-height: 1.4; }
+.demo-cap .cap-tag { grid-column: 2; font-size: 11.5px; color: var(--muted); }
+.demo-cap[data-kind="call"] .cap-tag { color: var(--ok); font-weight: 600; }
+.demo-cap #demoMute { grid-column: 3; grid-row: 1 / span 2; }
+@media (min-width: 900px) { .demo-cap { left: calc(50% + 170px); width: min(640px, calc(100vw - 380px)); } }
