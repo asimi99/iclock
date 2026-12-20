@@ -134,7 +134,12 @@ button.mic.off:not(.plain) { background: var(--surface-2); color: var(--muted); 
 .chip.cmd { background: var(--surface-2); border: 1px solid var(--line); }
 .log-empty { color: var(--muted); font-size: 13px; }
 
-.type { display: flex; gap: 6px; }
+.type { display: flex; flex-direction: column; gap: 6px; }
+.type label { font-weight: 600; font-size: 12px; color: var(--muted); }
+.type textarea { width: 100%; min-height: 74px; resize: vertical; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface-2); font: 400 13px/1.45 var(--mono); color: inherit; }
+.type textarea:focus { outline: 2px solid var(--accent, #2f5bea); outline-offset: 1px; }
+.type-row { display: flex; align-items: center; gap: 8px; }
+.type-hint { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); }
 .type input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface-2); font: 400 13px var(--mono); }
 .console-actions { display: flex; gap: 6px; align-items: center; }
 .settings { border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; }
@@ -384,7 +389,7 @@ body.compact .empty-hint.show { display: block; }
   .view-head .btns { width: 100%; }
   .view-head .btns button { flex: 1 1 46%; padding-block: 10px; }
   input, textarea, select, .cell { font-size: 16px; }
-  .type input { font-size: 16px; }
+  .type input, .type textarea { font-size: 16px; }
 
   dialog { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 88dvh; border-radius: 11px 18px 0 0; border-width: 1px 0 0; }
   .dlg { padding: 18px 16px calc(18px + var(--sab)); }

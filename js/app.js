@@ -516,7 +516,15 @@
     $('#typeForm').addEventListener('submit', e => {
       e.preventDefault();
       const box = $('#typeBox');
-      if (box.value.trim()) { hear(box.value, 'typed'); box.value = ''; }
+      if (!box.value.trim()) return;
+      const parts = CH.typed(box.value);
+      parts.forEach(p => hear(p, 'typed'));
+      box.value = '';
+      const hint = $('#typeHint');
+      if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. What it charted is listed below.';
+    });
+    $('#typeBox').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#typeForm').requestSubmit(); }
     });
     $('#undoBtn').addEventListener('click', () => store.undo());
     $('#redoBtn').addEventListener('click', () => store.redo());

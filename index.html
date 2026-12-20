@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 
@@ -59,13 +59,14 @@
   <aside class="console" aria-label="Voice console">
     <div class="now" id="now" aria-live="polite"></div>
     <div class="interim" id="interim" aria-live="polite"></div>
+    <form class="type" id="typeForm" autocomplete="off">
+      <label for="typeBox">Type findings</label>
+      <textarea id="typeBox" rows="3" placeholder="OD horseshoe tear at 11 o'clock with SRF. OS lattice from 4 to 6 o'clock." spellcheck="false"></textarea>
+      <div class="type-row"><span class="type-hint" id="typeHint">Enter draws it. Shift+Enter for a new line.</span><button type="submit">Draw</button></div>
+    </form>
+
     <ol class="log" id="log" aria-label="What was heard and what it charted"></ol>
 
-    <form class="type" id="typeForm" autocomplete="off">
-      <label class="sr" for="typeBox">Type a call-out</label>
-      <input id="typeBox" type="text" placeholder="Type a call-out: horseshoe tear at 2 o'clock" spellcheck="false">
-      <button type="submit">Add</button>
-    </form>
 
     <div class="console-actions">
       <button type="button" id="undoBtn" title="Say “scratch that”">Undo</button>
@@ -167,18 +168,19 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/catalog.js?v=11"></script>
-<script src="js/parser.js?v=11"></script>
-<script src="js/fundus.js?v=11"></script>
-<script src="js/anterior.js?v=11"></script>
-<script src="js/summary.js?v=11"></script>
-<script src="js/macros.js?v=11"></script>
-<script src="js/store.js?v=11"></script>
-<script src="js/speech.js?v=11"></script>
-<script src="js/demo.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
-<script src="js/compact.js?v=11"></script>
-<script src="js/notice.js?v=11"></script>
-<script src="js/mobile.js?v=11"></script>
+<script src="js/catalog.js?v=12"></script>
+<script src="js/parser.js?v=12"></script>
+<script src="js/heard.js?v=12"></script>
+<script src="js/fundus.js?v=12"></script>
+<script src="js/anterior.js?v=12"></script>
+<script src="js/summary.js?v=12"></script>
+<script src="js/macros.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/speech.js?v=12"></script>
+<script src="js/demo.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
+<script src="js/compact.js?v=12"></script>
+<script src="js/notice.js?v=12"></script>
+<script src="js/mobile.js?v=12"></script>
 </body>
 </html>
