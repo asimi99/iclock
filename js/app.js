@@ -431,7 +431,7 @@
     const eyeOnly = !ok.length && entry.results.some(r => r.kind === 'context');
     const undone = entry.results.some(r => r.kind === 'command' && (r.name === 'undo' || r.name === 'redo'));
 
-    if (entry.effects.indexOf('pause') >= 0 && recog) { recog.stop(); toast('Stopped listening.'); }
+    if (entry.effects.indexOf('pause') >= 0 && recog) { recog.stop(); toast('Stopped listening'); }
     if (entry.effects.indexOf('read_back') >= 0) {
       const last = state.log.slice(0, -1).reverse().find(e => e.results.some(r => r.ok && r.kind !== 'context'));
       if (last) CH.speech.say(last.results.filter(r => r.ok).slice(0, 3).map(S.speak).filter(Boolean).join('. '), recog);
@@ -469,7 +469,7 @@
     const listening = !!(s && s.listening);
     btn.setAttribute('aria-pressed', String(listening));
     label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Start listening';
-    $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space (or the foot pedal) and speak.' : 'Not listening.';
+    $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space (or the foot pedal) and speak' : 'Not listening';
     note.innerHTML = '';
     const engine = s ? s.engine : 'cloud', local = s ? s.local : 'unknown';
     if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Recognition runs on this computer. Audio does not leave it.'; }
@@ -531,7 +531,7 @@
       const parts = CH.typed(m[1]); if (!parts.length) return;
       parts.forEach(p => hear(p, 'typed'));
       box.value = m[2].replace(/^\s+/, '');
-      const hint = $('#typeHint'); if (hint) hint.textContent = 'Charted as you typed. Keep going, or press Enter for the last one.';
+      const hint = $('#typeHint'); if (hint) hint.textContent = 'Charted as you typed. Keep going, or press Enter for the last one';
     });
     $('#typeBox').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#typeForm').requestSubmit(); }
@@ -591,7 +591,7 @@
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    const at = name => 'audio/' + key + '/' + name + '.mp3?v=17';
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=18';
     for (let i = 0; i < lines.length && playing; i++) {
       // the talk in the room first: heard, shown, and left off the chart
       let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
@@ -618,7 +618,7 @@
   function renderNote() { $('#noteText').textContent = S.note(state.record, { today: new Date() }); }
 
   function copyText(text) {
-    const done = () => toast('Copied.');
+    const done = () => toast('Copied');
     const fallback = () => {
       const ta = el('textarea', { style: 'position:fixed;left:-999px;top:0' });
       ta.value = text; document.body.appendChild(ta); ta.select();
@@ -668,7 +668,7 @@
       el('div', { class: 'btns' },
         el('button', { type: 'button', text: 'Add shorthand', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New shorthand', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
         el('button', { type: 'button', class: 'quiet', text: 'Save my profile to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
-        el('label', { class: 'quiet', style: 'cursor:pointer;padding:6px 12px;font-weight:700;font-size:13.5px;color:var(--accent)' }, 'Load a profile', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a iClock profile.'); } }; rd.readAsText(f); } })),
+        el('label', { class: 'quiet', style: 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a profile', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a iClock profile.'); } }; rd.readAsText(f); } })),
         el('button', { type: 'button', class: 'quiet', text: 'Restore the starters', onclick: () => { store.resetProfile(); buildMacros(); } }))));
 
     const out = el('div', { class: 'out chips' });
@@ -826,7 +826,7 @@
     $('#clearBtn').addEventListener('click', e => {
       if (!armed) { armed = true; e.target.textContent = 'Click again to erase'; setTimeout(() => { armed = false; e.target.textContent = 'Erase everything stored here'; }, 3500); return; }
       armed = false; e.target.textContent = 'Erase everything stored here';
-      store.clearAll(); fill(); dlg.close(); toast('Erased.');
+      store.clearAll(); fill(); dlg.close(); toast('Erased');
     });
   }
 
