@@ -9,7 +9,7 @@
 
   D.scripts = {
     tear: [
-      'chief complaint flashes and floaters in the right eye for three days',
+      'presenting with flashes and floaters in the right eye for three days',
       "you're otherwise healthy",
       'standard dilation',
       'depressed exam',

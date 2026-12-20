@@ -591,7 +591,7 @@
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    const at = name => 'audio/' + key + '/' + name + '.mp3?v=15';
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=16';
     for (let i = 0; i < lines.length && playing; i++) {
       // the talk in the room first: heard, shown, and left off the chart
       let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
