@@ -575,7 +575,7 @@
     if (!c) {
       c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
       c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button>';
-      document.body.appendChild(c);
+      const bar = document.querySelector('header.bar, .bar'); bar.parentNode.insertBefore(c, bar.nextSibling);
       c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted) hush(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
     }
     c.dataset.who = who; c.dataset.kind = kind;
@@ -591,7 +591,7 @@
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    const at = name => 'audio/' + key + '/' + name + '.mp3?v=18';
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=19';
     for (let i = 0; i < lines.length && playing; i++) {
       // the talk in the room first: heard, shown, and left off the chart
       let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
@@ -610,7 +610,7 @@
     interim.textContent = '';
     hush();
     caption(null);
-    playing = false; btn.textContent = 'Play demo exam';
+    playing = false; btn.textContent = 'Play demo';
   }
 
   /* ══ Note and exports ═════════════════════════════════════════════ */

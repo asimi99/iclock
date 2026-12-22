@@ -452,20 +452,26 @@ body.compact .empty-hint.show { display: block; }
 .tabs button[aria-selected="true"]:not(.plain) { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 
 /* demo captions: who is speaking, and whether it was charted */
-.demo-cap { position: fixed; z-index: 60; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(680px, calc(100vw - 24px)); display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); box-shadow: 0 10px 34px rgba(0, 0, 0, .22); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.demo-cap { position: sticky; top: var(--bar-h); z-index: 25; display: grid; grid-template-columns: auto 1fr auto; gap: 2px 12px; align-items: center; min-height: 64px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .demo-cap .who { grid-row: 1 / span 2; align-self: start; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--fg); }
 .demo-cap[data-who="Patient"] .who { background: var(--os-soft); color: var(--os); }
 .demo-cap .said { font-size: 15px; line-height: 1.4; }
 .demo-cap .cap-tag { grid-column: 2; font-size: 11.5px; color: var(--muted); }
 .demo-cap[data-kind="call"] .cap-tag { color: var(--ok); font-weight: 600; }
 .demo-cap #demoMute { grid-column: 3; grid-row: 1 / span 2; }
-@media (min-width: 900px) { .demo-cap { left: calc(50% + 170px); width: min(640px, calc(100vw - 380px)); } }
+
 
 /* press feedback, touch targets, contained scrolling */
 button:not(.plain) { transition: transform 160ms var(--ease-out); }
 button:not(.plain):active { transform: scale(.97); }
 .log, .console, .dlg { overscroll-behavior: contain; }
 @media (pointer: coarse) { button:not(.plain), .settings summary, select { min-height: 40px; } .eye-ind button:not(.plain) { min-height: 0; } }
-.demo-cap, .toast { animation: rise 220ms var(--ease-out) both; }
+.toast { animation: rise 220ms var(--ease-out) both; }
 @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
 td, .cell, .injlog, .chip, .p-meta { font-variant-numeric: tabular-nums; }
+
+/* demo: one button in the bar, captions in their own strip under it */
+.demo-btn { white-space: nowrap; }
+.notice-foot button.quiet:not(.plain) { background: transparent; color: var(--fg); border-color: var(--line-strong); }
+@media (max-width: 760px) { .demo-cap { top: calc(var(--bar-h) + var(--sat)); padding: 8px 12px; min-height: 72px; } .demo-cap .said { font-size: 14px; } .bar .demo-btn:not(.plain) { padding: 6px 10px; margin-right: 8px; font-size: 13px; } }
+@media print { .demo-cap, .demo-btn { display: none; } }
