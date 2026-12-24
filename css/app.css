@@ -1,4 +1,4 @@
-/* iClock
+/* EyeClock
    Layout: an instrument panel. A narrow voice console stays put on the left;
    the record sheet scrolls on the right with the two paper charts as its centrepiece.
    The charts are drawn on paper in both themes, so the clinical colour code keeps its meaning. */
@@ -475,3 +475,31 @@ td, .cell, .injlog, .chip, .p-meta { font-variant-numeric: tabular-nums; }
 .notice-foot button.quiet:not(.plain) { background: transparent; color: var(--fg); border-color: var(--line-strong); }
 @media (max-width: 760px) { .demo-cap { top: calc(var(--bar-h) + var(--sat)); padding: 8px 12px; min-height: 72px; } .demo-cap .said { font-size: 14px; } .bar .demo-btn:not(.plain) { padding: 6px 10px; margin-right: 8px; font-size: 13px; } }
 @media print { .demo-cap, .demo-btn { display: none; } }
+
+/* the three views */
+.spec { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.spec button:not(.plain) { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 7px; font-size: 13.5px; font-weight: 500; box-shadow: none; }
+.spec button[aria-checked="true"]:not(.plain) { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+body[data-mode="retina"]:not(.demo-on) #sec-anterior, body[data-mode="retina"] #sec-gaze, body[data-mode="retina"] #sec-postop { display: none; }
+body[data-mode="front"]:not(.demo-on) #sec-fundus, body[data-mode="front"]:not(.demo-on) #sec-oct, body[data-mode="front"] #sec-gaze { display: none; }
+body[data-mode="peds"]:not(.demo-on) #sec-fundus, body[data-mode="peds"]:not(.demo-on) #sec-oct, body[data-mode="peds"]:not(.demo-on) #sec-anterior, body[data-mode="peds"] #sec-postop { display: none; }
+body.demo-on #sec-gaze { display: none; }
+.gaze-wrap { display: grid; grid-template-columns: minmax(0, 520px) minmax(180px, 1fr); gap: 16px; align-items: start; }
+.gaze-wrap svg { width: 100%; height: auto; display: block; }
+.gaze-lines { margin: 0; padding: 0; list-style: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+.gaze-lines li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.gaze-lines li.empty { color: var(--muted); border: 0; }
+.gaze-miss { margin: 10px 0 0; font-size: 13px; color: var(--warn); }
+.postop-list { list-style: none; margin: 0; padding: 0; font-size: 14px; max-width: 560px; }
+.postop-list li { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.postop-list .po-k { color: var(--muted); }
+.postop-list .po-head .po-v { font-weight: 600; color: var(--fg); }
+.postop-list .po-ok { color: var(--fg); font-weight: 500; }
+.postop-list .po-found { color: var(--live); font-weight: 600; }
+.postop-list .po-unsaid { color: var(--muted); }
+.spec-dlg { display: grid; gap: 8px; min-width: min(360px, 82vw); }
+.spec-dlg h2 { margin: 0 0 4px; }
+.spec-pick:not(.plain) { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); box-shadow: none; }
+.spec-pick span { font-size: 13px; color: var(--muted); font-weight: 400; }
+@media (max-width: 760px) { .gaze-wrap { grid-template-columns: 1fr; } .spec { display: flex; } .spec button:not(.plain) { flex: 1; padding: 8px 6px; font-size: 13px; } }
+@media print { .spec { display: none; } }

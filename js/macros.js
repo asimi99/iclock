@@ -1,4 +1,4 @@
-/* iClock — each doctor's own shorthand.
+/* EyeClock — each doctor's own shorthand.
  *
  * Two personal layers sit in front of the grammar:
  *   corrections — fix what the recogniser mishears ("lettuce" → "lattice")

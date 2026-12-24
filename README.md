@@ -1,8 +1,8 @@
-# iClock
+# EyeClock
 
 A voice charting prototype for ophthalmology. The doctor calls out findings at the
 indirect ophthalmoscope or slit lamp ("right eye, horseshoe tear at 11 o'clock,
-anterior to the equator, half a disc diameter") and iClock draws them on the
+anterior to the equator, half a disc diameter") and EyeClock draws them on the
 fundus and anterior-segment charts in the standard colour code, fills the exam
 fields, and writes the note and the booking
 request for the front desk.
@@ -28,7 +28,7 @@ computer except the audio Chrome's speech service hears (see "Privacy" below).
 
 These two files are for local use only. The live site does not need them.
 
-1. Double-click **Start iClock.command**. (The first time, macOS may say it is
+1. Double-click **Start EyeClock.command**. (The first time, macOS may say it is
    from an unidentified developer: right-click it, choose Open, then Open.)
 2. Chrome opens at `http://localhost:8787`. Keep the small Terminal window open
    while you use the app; close it to stop.

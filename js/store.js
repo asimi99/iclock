@@ -1,4 +1,4 @@
-/* iClock — the record and everything that changes it.
+/* EyeClock — the record and everything that changes it.
  *
  * ingest() is the whole pipeline for one utterance:
  *   heard text → personal corrections and macros → grammar → actions → record

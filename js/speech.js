@@ -1,4 +1,4 @@
-/* iClock — ears and voice.
+/* EyeClock — ears and voice.
  *
  * Wraps the browser's speech recogniser. Where Chrome offers on-device
  * recognition the audio never leaves the computer and the ophthalmic

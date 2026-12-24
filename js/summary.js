@@ -1,4 +1,4 @@
-/* iClock — words out.
+/* EyeClock — words out.
  * Turns the structured record back into language: one-line finding
  * descriptions, the spoken read-back, the note that is pasted into the
  * chart, the letter to the referring doctor, and the booking request. */

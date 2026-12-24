@@ -1,4 +1,4 @@
-/* iClock — tests for the anterior-segment renderer (CH.anterior).
+/* EyeClock — tests for the anterior-segment renderer (CH.anterior).
  * Run with:  node --test tests/render-anterior.test.js
  */
 'use strict';

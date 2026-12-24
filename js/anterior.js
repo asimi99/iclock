@@ -1,4 +1,4 @@
-/* iClock — anterior-segment chart (CH.anterior).
+/* EyeClock — anterior-segment chart (CH.anterior).
  *
  * A pure string builder: CH.anterior.svg(opts) returns the INNER markup for an
  * <svg viewBox="0 0 440 330"> element. No DOM access, so it runs under node.
@@ -980,6 +980,38 @@
     // the number goes where the haptics are not: straight above or below the pupil
     const rc = rp + CALL_R + 4.5;
     return { body: body, shape: circ(CX, CY, rp), callouts: [pol(env, rc, Math.PI), pol(env, rc, 0), pol(env, rc, Math.PI * 0.92), pol(env, rc, Math.PI * 1.92)] };
+  };
+
+  // A lens implant that has shifted: the optic sits off centre, toward the clock hour given (down when none is).
+  G.iol_off = function (c) {
+    const env = c.env, ink = env.ink, CX = env.CX, CY = env.CY, col = c.stroke || c.fill || ink.black;
+    const rp = env.pr * env.P, ro = Math.max(rp * 1.05, 6), d = Math.max(rp * 0.7, 5);
+    const has = c.f && c.f.loc && typeof c.f.loc.clock === 'number' && isFinite(c.f.loc.clock);
+    const a = has ? c.a : Math.PI, o = pol(env, d, a);
+    let body = circle(o[0], o[1], ro, 'fill="' + ink.paper + '" fill-opacity="0.18" stroke="' + ink.paper + '" stroke-opacity="0.9" stroke-width="3"') +
+      circle(o[0], o[1], ro, 'fill="none" stroke="' + col + '" stroke-opacity="0.85" stroke-width="1.2"');
+    // the optic edge that now crosses the pupil, and where the centre should have been
+    body += path('M' + n(CX - 2.4) + ' ' + n(CY) + 'H' + n(CX + 2.4) + 'M' + n(CX) + ' ' + n(CY - 2.4) + 'V' + n(CY + 2.4), 'fill="none" stroke="' + ink.paper + '" stroke-opacity="0.85" stroke-width="1"');
+    [a + Math.PI / 2, a - Math.PI / 2].forEach(function (h) {
+      const p0 = [o[0] + ro * Math.sin(h), o[1] - ro * Math.cos(h)], p1 = [o[0] + (ro + 2.2 * env.P) * Math.sin(h + 0.5), o[1] - (ro + 2.2 * env.P) * Math.cos(h + 0.5)];
+      const d1 = 'M' + xy(p0) + 'Q' + n(o[0] + (ro + 1.6 * env.P) * Math.sin(h)) + ' ' + n(o[1] - (ro + 1.6 * env.P) * Math.cos(h)) + ' ' + xy(p1);
+      body += casing(env, d1, 3) + path(d1, 'fill="none" stroke="' + col + '" stroke-opacity="0.75" stroke-width="1.1" stroke-linecap="round"');
+    });
+    const rc = rp + CALL_R + 4.5;
+    return { body: body, shape: circ(o[0], o[1], ro), callouts: [pol(env, rc, a + Math.PI), pol(env, rc, a + Math.PI * 0.75), pol(env, rc, a - Math.PI * 0.75)] };
+  };
+
+  // A laser opening in the capsule behind the implant: a clear ragged window in the middle of the pupil.
+  G.capsulotomy = function (c) {
+    const env = c.env, ink = env.ink, CX = env.CX, CY = env.CY, col = c.stroke || c.fill || ink.black;
+    const rp = env.pr * env.P, r = Math.max(rp * 0.55, 3), pts = [];
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, rr = r * (0.82 + c.rnd() * 0.36); pts.push([CX + Math.cos(a) * rr, CY + Math.sin(a) * rr]); }
+    const d = polyline(pts, true);
+    return {
+      body: path(d, 'fill="' + ink.paper + '" fill-opacity="0.28" stroke="' + ink.paper + '" stroke-opacity="0.95" stroke-width="2.4" stroke-linejoin="round"') +
+        path(d, 'fill="none" stroke="' + col + '" stroke-opacity="0.55" stroke-width="0.8" stroke-linejoin="round" stroke-dasharray="2.4 1.6"'),
+      shape: circ(CX, CY, rp),
+    };
   };
 
   G.pco = function (c) {

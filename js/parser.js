@@ -1,4 +1,4 @@
-/* iClock — the grammar.
+/* EyeClock — the grammar.
  *
  * Speech-recognition text in, chart actions out. Deterministic and pure:
  *   CH.parser.normalize(text) -> string

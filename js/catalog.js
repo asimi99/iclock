@@ -1,4 +1,4 @@
-/* iClock — shared contract.
+/* EyeClock — shared contract.
  *
  * Everything the other modules agree on lives here: the record shape, the
  * lesion and field catalogues (with the phrases a clinician says for each),
@@ -271,9 +271,14 @@
   add('rubeosis', { chart: 'anterior', cat: 'iris', label: 'Iris neovascularisation', abbr: 'NVI', geom: 'arc', glyph: 'vessels_pupil', ink: { stroke: 'red' }, zone: 'pupil_margin', size: { w: 12, unit: 'ch' }, say: ['neovascularization of the iris', 'iris neovascularization', 'rubeosis iridis', 'rubeosis', 'nvi'] });
   add('iris_nevus', { chart: 'anterior', cat: 'iris', label: 'Iris naevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'midperipheral', size: { w: 1.5, unit: 'mm' }, say: ['iris nevus', 'iris naevus', 'iris freckle', 'pigmented iris lesion'] });
   add('tid', { chart: 'anterior', cat: 'iris', label: 'Transillumination defects', geom: 'arc', glyph: 'ticks', ink: { stroke: 'red' }, zone: 'midperipheral', size: { w: 12, unit: 'ch' }, say: ['transillumination defects', 'transillumination defect', 'iris transillumination'] });
-  add('iol', { chart: 'anterior', cat: 'lens', label: 'Intraocular lens', abbr: 'IOL', geom: 'global', glyph: 'iol', ink: { stroke: 'black' }, say: ['posterior chamber intraocular lens', 'posterior chamber iol', 'intraocular lens', 'iol in the bag', 'pseudophakia', 'pseudophakic', 'pciol', 'pc iol', 'iol'] });
+  add('iol', { chart: 'anterior', cat: 'lens', label: 'Intraocular lens', abbr: 'IOL', geom: 'global', glyph: 'iol', ink: { stroke: 'black' }, say: ['posterior chamber intraocular lens', 'posterior chamber iol', 'intraocular lens', 'iol well centred in the bag', 'iol well centered in the bag', 'iol centred in the bag', 'iol centered in the bag', 'iol is well centred', 'iol is well centered', 'iol well centred', 'iol well centered', 'iol is centred', 'iol is centered', 'iol centred', 'iol centered', 'well centred iol', 'well centered iol', 'centred iol', 'centered iol', 'iol in the bag', 'pseudophakia', 'pseudophakic', 'pciol', 'pc iol', 'iol'] });
   add('pco', { chart: 'anterior', cat: 'lens', label: 'Posterior capsular opacification', abbr: 'PCO', geom: 'global', glyph: 'pco', ink: { fill: 'green' }, say: ['posterior capsular opacification', 'posterior capsule opacification', 'capsular opacification', 'pco'] });
   add('cataract', { chart: 'anterior', cat: 'lens', label: 'Cataract', geom: 'global', glyph: 'cataract', ink: { fill: 'green' }, say: ['mature cataract', 'white cataract', 'dense cataract', 'cataract'] });
+  // Anterior — after cataract surgery
+  add('iol_decentered', { chart: 'anterior', cat: 'lens', label: 'Decentred IOL', geom: 'global', glyph: 'iol_off', ink: { stroke: 'black' }, say: ['decentred intraocular lens', 'decentered intraocular lens', 'iol is decentred', 'iol is decentered', 'iol decentration', 'decentred iol', 'decentered iol', 'iol decentred', 'iol decentered', 'subluxated iol', 'subluxed iol', 'displaced iol'] });
+  add('yag', { chart: 'anterior', cat: 'lens', label: 'YAG capsulotomy', geom: 'global', glyph: 'capsulotomy', ink: { stroke: 'black' }, say: ['yag laser capsulotomy', 'yag capsulotomy', 'posterior capsulotomy', 'open posterior capsule', 'capsulotomy'] });
+  add('lens_fragment', { chart: 'anterior', cat: 'ac', label: 'Retained lens fragment', geom: 'point', glyph: 'solid', ink: { fill: 'yellow', stroke: 'brown' }, zone: 'peripheral', size: { w: 1, unit: 'mm' }, say: ['retained lens fragment', 'retained nuclear fragment', 'retained lens material', 'retained cortical material', 'retained cortex', 'retained fragment', 'nuclear fragment', 'lens fragment'] });
+  add('wound_leak', { chart: 'anterior', cat: 'surgical', label: 'Wound leak', geom: 'point', glyph: 'ring', ink: { stroke: 'green' }, zone: 'limbus', size: { w: 1.2, unit: 'mm' }, say: ['seidel positive wound', 'wound is seidel positive', 'seidel positive', 'positive seidel', 'leaking wound', 'wound leak'] });
 
   /* Lesions whose radial position is fixed by anatomy. A default zone for these is not a guess,
    * so it is never reported in finding.assumed. */

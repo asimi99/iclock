@@ -1,4 +1,4 @@
-/* iClock — invented patients for demonstrations.
+/* EyeClock — invented patients for demonstrations.
  * Every name, number and finding here is made up. The scripts are exactly
  * what a doctor would say; they run through the same pipeline as live speech. */
 (function (root) {

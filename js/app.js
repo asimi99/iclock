@@ -1,4 +1,4 @@
-/* iClock — the screen.
+/* EyeClock — the screen.
  * Builds the record sheet once, then keeps it in step with the store:
  * charts and legends are redrawn, input values are updated in place (so a
  * field being typed in is never disturbed), and whatever speech just
@@ -192,12 +192,12 @@
       const eye = svg.dataset.eye, chart = svg.dataset.chart;
       const labels = {};
       findingsFor(rec, eye, chart).forEach((f, i) => { labels[f.id] = String(i + 1); });
-      svg.innerHTML = CH[chart].svg({ eye, findings: rec.findings, exam: rec.eyes[eye], selectedId: state.selectedId, labels });
+      svg.innerHTML = CH.soft(CH[chart].svg({ eye, findings: rec.findings, exam: rec.eyes[eye], selectedId: state.selectedId, labels }), chart);
       const ghost = svg.parentNode.querySelector('svg.ghost');
       const prev = state.previous && state.previous.record;
       const show = !!(prev && ghostOn && findingsFor(prev, eye, chart).length);
       ghost.style.display = show ? '' : 'none';
-      ghost.innerHTML = show ? CH[chart].svg({ eye, findings: prev.findings.map(x => Object.assign({}, x, { attrs: Object.assign({}, x.attrs) })), exam: prev.eyes[eye], selectedId: null, labels: {} }) : '';
+      ghost.innerHTML = show ? CH.soft(CH[chart].svg({ eye, findings: prev.findings.map(x => Object.assign({}, x, { attrs: Object.assign({}, x.attrs) })), exam: prev.eyes[eye], selectedId: null, labels: {} }), chart) : '';
       svg.closest('.chart-card').classList.toggle('current', state.ctx.eye === eye || state.ctx.eye === 'OU');
     });
     const gw = $('#ghostWrap');
@@ -451,6 +451,7 @@
   }
 
   function hear(text, source) {
+    if (CH.modes && CH.modes.take(text, source)) return null;
     const entry = store.ingest(text, { source });
     feedback(entry, { sound: source === 'voice' });
     return entry;
@@ -462,7 +463,7 @@
     if (!CH.speech.supported) {
       btn.classList.add('off'); btn.disabled = true; label.textContent = 'No speech recognition here';
       note.innerHTML = ''; note.className = 'fine engine cloud';
-      note.textContent = 'This browser cannot recognise speech. Open iClock in Chrome to dictate. Typing call-outs and the demo exam work everywhere.';
+      note.textContent = 'This browser cannot recognise speech. Open EyeClock in Chrome to dictate. Typing call-outs and the demo exam work everywhere.';
       $('#interim').dataset.idle = 'Type a call-out below, or play the demo exam.';
       return;
     }
@@ -591,7 +592,7 @@
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    const at = name => 'audio/' + key + '/' + name + '.mp3?v=19';
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=21';
     for (let i = 0; i < lines.length && playing; i++) {
       // the talk in the room first: heard, shown, and left off the chart
       let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
@@ -652,7 +653,7 @@
       const had = state.selectedId; if (had) store.select(null);
       $$('svg.chart').forEach((svg, i) => { if (findingsFor(state.record, svg.dataset.eye, svg.dataset.chart).length) setTimeout(() => svgToPng(svg, fileStem() + '_' + svg.dataset.chart + '_' + svg.dataset.eye + '.png'), i * 250); });
     });
-    $('#jsonBtn').addEventListener('click', () => download(fileStem() + '.json', new Blob([JSON.stringify({ app: 'iClock', version: CH.VERSION, record: state.record, previous: state.previous, injHistory: state.injHistory }, null, 2)], { type: 'application/json' })));
+    $('#jsonBtn').addEventListener('click', () => download(fileStem() + '.json', new Blob([JSON.stringify({ app: 'EyeClock', version: CH.VERSION, record: state.record, previous: state.previous, injHistory: state.injHistory }, null, 2)], { type: 'application/json' })));
   }
 
   /* ══ My shorthand ══════════════════════════════════════════════════════ */
@@ -668,7 +669,7 @@
       el('div', { class: 'btns' },
         el('button', { type: 'button', text: 'Add shorthand', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New shorthand', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
         el('button', { type: 'button', class: 'quiet', text: 'Save my profile to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
-        el('label', { class: 'quiet', style: 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a profile', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a iClock profile.'); } }; rd.readAsText(f); } })),
+        el('label', { class: 'quiet', style: 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a profile', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a EyeClock profile.'); } }; rd.readAsText(f); } })),
         el('button', { type: 'button', class: 'quiet', text: 'Restore the starters', onclick: () => { store.resetProfile(); buildMacros(); } }))));
 
     const out = el('div', { class: 'out chips' });
