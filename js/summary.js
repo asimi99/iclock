@@ -211,6 +211,7 @@
   let hedged = null, nothingNew = null;
   /** Add the suspected findings in a sentence to list, as undrawn() does. "Remove the possible tear" takes one off. */
   S.suspected = function (list, sentence, eye) {
+    sentence = String(sentence || '').replace(/\b(possible|probable|suspected)\s+(?:tare|tier|tair)\b/gi, '$1 tear').replace(/\b(1[0-2]|[1-9]):00\b(?!\s*o)/g, "$1 o'clock");   // how Chrome's on-device speech writes it
     if (!CH.heard || !CH.heard.lesionRe) return [];
     hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
     nothingNew = nothingNew || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\\s+(?:(?:retinal|peripheral|subretinal)\\s+)?(?:' + CH.heard.lesionRe() + ')\\b(?:\\s*(?:,\\s*)?or\\s+(?:new\\s+)?(?:' + CH.heard.lesionRe() + ')\\b)*', 'gi');

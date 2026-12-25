@@ -29,11 +29,30 @@
   // "possible tear at 2, scratch that" takes back the suspicion, not the finding before it
   function takeBack(t) { return String(t || '').replace(/\b(?:possible|probable|questionable|suspected|query|might be|may be|could be)\b[^.,;\n]*[.,;\s]+(?:scratch|undo|strike|delete|cancel|remove) (?:that|it)\b/gi, ' '); }
 
+  /** Eye words as Chrome's on-device recognizer writes them (see tests/corpus/words.txt). */
+  function misheard(t) {
+    t = t.replace(/\b(?:coroidal|colloidal|corroidal|choroid al)\b/gi, 'choroidal')
+         .replace(/\b(choroidal|iris|conjunctival)\s+never\s+said\s+(?=\d)/gi, '$1 nevus at ')
+         .replace(/\ba\s+(?:day\s+to|data)\s+clock\b/gi, "at 8 o'clock")
+         .replace(/\b(vitre(?:ous|al)|vitri is|dis[ck]|retinal|flame|preretinal|subretinal)\s+(?:himage|him\s?a\s+hij|hima\s+hij)\b/gi, function (m, w) { return (/^vitri/i.test(w) ? 'vitreous' : w) + ' hemorrhage'; })
+         .replace(/\b(?:hole should (?:hear|tear)|horse should hear|force shoots air|horse shoots air)\b/gi, 'horseshoe tear')
+         .replace(/\b(possible|probable|suspected)\s+(?:tare|tier|tair)\b/gi, '$1 tear')
+         .replace(/\binfer\s+(?=retina)/gi, 'inferior ')
+         .replace(/\b(?:super|subaru|supper)\s+(tempor|nas)(?:al|ally|ary|arily)\b/gi, function (m, w) { return 'supero' + (/^t/i.test(w) ? 'temporal' : 'nasal'); })
+         .replace(/(?:\s*\bin|in)\s+for\s+a\s+(tempor|nas)(?:al|ally|ary|arily)\b/gi, function (m, w) { return ' infero' + (/^t/i.test(w) ? 'temporal' : 'nasal'); })
+         // cut off before "attached": nothing was said about the inferior retina, so it does not turn the detachment round
+         .replace(/(\bdetachment\b[^.;]*\d(?:\s*o'?\s?clock|:00)?),?\s+(?:inferior|superior|nasal|temporal|infer)\s+retinal?\s*(?=[.;\n]|$)/gi, '$1');
+    t = t.replace(new RegExp("(^\\s*|[.;\\n]\\s*)(rye[\\s-]?bye|left thigh|left by|live by)\\s+(?=(?:an?\\s+)?(?:possible\\s+)?(?:trophic hole|" + lesionRe() + "))", 'gi'), function (m, b, w) { return b + (/^r/i.test(w) ? 'right eye ' : 'left eye '); });
+    // laser that is planned is not laser that is there
+    return t.replace(/(?:[\s,]+so)?[\s,]+(?:i'?d like to|i would like to|i want to|i(?:'m| am) going to|we(?:'re| are) going to|(?:i|we)(?:'ll| will))\s+(?:[a-z']+\s+){0,5}?laser\b[^.;\n]*/gi, '');
+  }
+
   // small words the recognizer swaps that would turn a finding round: "know fluid", "not lasers", "from one two three o'clock"
   var HOUR = "(?:1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:[: ](?:30|thirty))?";
   var ONE_AT = new RegExp("(^|[,;]\\s*|\\b(?:and|with|tears?|holes?|breaks?|patches|scars)\\s+)one\\s+(?:is\\s+)?(?=at\\s+" + HOUR + "\\b)", 'gi');
   var NOT_THAT = new RegExp("(\\bat\\s+" + HOUR + "(?:\\s*o'?\\s?clock)?)[\\s,]+(?:(?:oh\\s+)?(?:no|wait|sorry|actually|i mean|i meant|make (?:that|it)|move (?:it|that|this) to|change (?:it|that|this) to|rather)[\\s,]+)+(?:at\\s+)?(" + HOUR + ")(?:\\s*o'?\\s?clock)?(?=\\s*(?:$|[,.;]|and\\b|with\\b))", 'gi');
   function slips(t) {
+    t = misheard(String(t || ''));
     return String(t || '')
          .replace(/\b(cup[\s-]to[\s-]disc(?: ratio)?|c\/?d(?: ratio)?)\s+(?:of\s+|is\s+)?(0?\.\d+)[\s,]+(?:and\s+)?((?:right|left) eye|od|os)\s+(0?\.\d+)/gi, '$1 $2. $3 $1 $4')
          // "one at 10 and one at 2": "one" is a tear, not one o'clock
@@ -61,6 +80,7 @@
     // "macular hold", "full macular hole tear": a macular hole. "not a horseshoe tear though": said to rule it out
     t = t.replace(/\b(macular?)\s+(?:hold|whole|hol|hoel)\b/gi, 'macular hole').replace(/\bfull(?:[\s-]thickness)?\s+macular\s+hole(?:\s+tear)?\b/gi, 'full thickness macular hole').replace(/\bmacular\s+hole\s+tear\b/gi, 'macular hole')
          .replace(/\b(?:but\s+|and\s+)?(?:it'?s\s+|it is\s+|this is\s+|that'?s\s+)?not\s+(?:an?\s+|the\s+)?(?:hor(?:se)?\s?shoe\s+tear|flap\s+tear|tear|hole|break|detachment|lattice)\b(?:\s+(?:tho|though|however))?/gi, ' ');
+    t = misheard(t);
     // typing slips: a word that is one or two letters off a retina word, and is not a word in its own right, is that word
     t = t.replace(/\b(horse\s?shoe|horshoe|flap|retinal|giant)\s+tea\b/gi, '$1 tear').replace(/[a-z][a-z']{3,}/gi, function (w) { return spell(w); });
     /* 2. the eye, however it was said or spelled */
@@ -367,7 +387,7 @@
          .replace(/\s+,/g, ',').replace(/^[\s,:-]+/, '').replace(/\s{2,}/g, ' ').trim();
     return c;
   }
-  root.CH = root.CH || {}; root.CH.heard = { slips: slips, takeBack: takeBack, tidy: tidy, lesionRe: lesionRe, hasLesion: hasLesion };
+  root.CH = root.CH || {}; root.CH.heard = { slips: slips, misheard: misheard, takeBack: takeBack, tidy: tidy, lesionRe: lesionRe, hasLesion: hasLesion };
   // Typed text, tidied and cut into one call-out per line for the grammar. If the tidy step leaves something the
   // grammar does not know, the text goes through as typed.
   root.CH.typed = function (text) {
