@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=27">
+<link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body>
 
@@ -94,6 +94,7 @@
       <button role="tab" aria-selected="true" data-view="chart" id="tab-chart">Chart</button>
       <button role="tab" aria-selected="false" data-view="note" id="tab-note">Note</button>
       <button role="tab" aria-selected="false" data-view="macros" id="tab-macros">Shorthand</button>
+      <button role="tab" aria-selected="false" data-view="findings" id="tab-findings">Findings</button>
       <button role="tab" aria-selected="false" data-view="guide" id="tab-guide">Guide</button>
     </nav>
 
@@ -116,6 +117,7 @@
     </div>
 
     <div class="view" id="view-macros" role="tabpanel" aria-labelledby="tab-macros" hidden></div>
+    <div class="view" id="view-findings" role="tabpanel" aria-labelledby="tab-findings" hidden></div>
     <div class="view" id="view-guide" role="tabpanel" aria-labelledby="tab-guide" hidden></div>
   </main>
 </div>
@@ -168,25 +170,27 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/catalog.js?v=27"></script>
-<script src="js/parser.js?v=27"></script>
-<script src="js/heard.js?v=27"></script>
-<script src="js/fundus.js?v=27"></script>
-<script src="js/anterior.js?v=27"></script>
-<script src="js/summary.js?v=27"></script>
-<script src="js/macros.js?v=27"></script>
-<script src="js/soft.js?v=27"></script>
-<script src="js/gaze.js?v=27"></script>
-<script src="js/postop.js?v=27"></script>
-<script src="js/front.js?v=27"></script>
-<script src="js/store.js?v=27"></script>
-<script src="js/hear.js?v=27"></script>
-<script src="js/speech.js?v=27"></script>
-<script src="js/demo.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
-<script src="js/modes.js?v=27"></script>
-<script src="js/compact.js?v=27"></script>
-<script src="js/notice.js?v=27"></script>
-<script src="js/mobile.js?v=27"></script>
+<script src="js/catalog.js?v=28"></script>
+<script src="js/parser.js?v=28"></script>
+<script src="js/heard.js?v=28"></script>
+<script src="js/fundus.js?v=28"></script>
+<script src="js/anterior.js?v=28"></script>
+<script src="js/summary.js?v=28"></script>
+<script src="js/macros.js?v=28"></script>
+<script src="js/soft.js?v=28"></script>
+<script src="js/gaze.js?v=28"></script>
+<script src="js/postop.js?v=28"></script>
+<script src="js/front.js?v=28"></script>
+<script src="js/store.js?v=28"></script>
+<script src="js/hear.js?v=28"></script>
+<script src="js/speech.js?v=28"></script>
+<script src="js/demo.js?v=28"></script>
+<script src="js/findings-data.js?v=28"></script>
+<script src="js/findings.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
+<script src="js/modes.js?v=28"></script>
+<script src="js/compact.js?v=28"></script>
+<script src="js/notice.js?v=28"></script>
+<script src="js/mobile.js?v=28"></script>
 </body>
 </html>

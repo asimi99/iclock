@@ -717,7 +717,7 @@
   function buildGuide() {
     const v = $('#view-guide');
     if (v.childNodes.length) return;
-    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Call findings out the way you would to a scribe: the eye, the finding, where it is, how big it is. Order does not matter much, and anything that is not a call-out is ignored, so you can keep talking to the patient.' })), el('div', { class: 'btns' }, el('a', { class: 'btn', href: 'findings.pdf', target: '_blank', rel: 'noopener', text: 'Findings list (PDF)' }))));
+    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Call findings out the way you would to a scribe: the eye, the finding, where it is, how big it is. Order does not matter much, and anything that is not a call-out is ignored, so you can keep talking to the patient.' }))));
     const card = (title, rows, extra) => {
       const c = el('div', { class: 'gcard' }, el('h3', { text: title }));
       if (rows) { const g = el('div', { class: 'say' }); rows.forEach(r => { g.appendChild(el('q', { text: r[0] })); g.appendChild(el('span', { text: r[1] })); }); c.appendChild(g); }
@@ -784,8 +784,8 @@
       Object.keys(CH.lesions).map(k => CH.lesions[k]).filter(l => l.chart === chart).sort((a, b) => a.label.localeCompare(b.label)).forEach(l => d.appendChild(el('div', null, l.label + ' ', el('small', { text: l.say.slice(0, 2).filter(x => x !== l.label.toLowerCase()).join(' · ') }))));
       return d;
     };
-    g.appendChild(card('Everything it can draw at the back of the eye', null, vocab('fundus')));
-    g.appendChild(card('Everything it can draw at the front of the eye', null, vocab('anterior')));
+    g.appendChild(card('Everything it can draw, retina', null, vocab('fundus')));
+    g.appendChild(card('Everything it can draw, anterior segment', null, vocab('anterior')));
     v.appendChild(g);
   }
 
@@ -797,6 +797,8 @@
     if (name === 'note') renderNote();
     if (name === 'macros') buildMacros();
     if (name === 'guide') buildGuide();
+    if (name === 'findings') CH.buildFindings();
+    document.body.setAttribute('data-view', name);
   }
 
   function setupDialog() {
@@ -841,7 +843,7 @@
     $('#demoBtn').addEventListener('click', playDemo);
     if (!had) CH.demo.load('tear', 'instant');
     else renderAll({ log: true, replaced: true });
-    const fromHash = () => { const view = (location.hash || '').replace('#', ''); showView(['note', 'macros', 'guide'].indexOf(view) >= 0 ? view : 'chart'); };
+    const fromHash = () => { const view = (location.hash || '').replace('#', ''); showView(['note', 'macros', 'guide', 'findings'].indexOf(view) >= 0 ? view : 'chart'); };
     fromHash();
     window.addEventListener('hashchange', fromHash);
   }

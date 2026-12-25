@@ -1,9 +1,9 @@
-/* EyeClock: the three views. Retina shows the back of the eye, Front of eye shows the anterior segment with the check
+/* EyeClock: the three views. Retina shows the back of the eye, Anterior segment shows the front of the eye with the check
    after cataract surgery, Eye movements shows the nine positions of gaze. The choice is kept on this device. */
 (function () {
   'use strict';
   var CH = window.CH, KEY = 'iclock.specialty', GKEY = 'iclock.gaze', SKEY = 'iclock.said';
-  var MODES = [['retina', 'Retina', 'Back of the eye'], ['front', 'Front of eye', 'Cornea, lens and cataract checks'], ['peds', 'Eye movements', 'Nine positions of gaze']];
+  var MODES = [['retina', 'Retina', 'Back of the eye'], ['front', 'Anterior segment', 'Cornea, lens and cataract checks'], ['peds', 'Eye movements', 'Nine positions of gaze']];
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function el(tag, attrs, kids) {
