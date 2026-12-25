@@ -1,9 +1,9 @@
 /* EyeClock — ears and voice.
  *
- * Wraps the browser's speech recognizer. Chrome can turn speech into text on
- * the computer itself, or send the audio to Google. The "Keep audio on this
- * computer" setting decides. With it on, EyeClock refuses to listen rather
- * than fall back to Google. Also: confirmation tones and spoken read-back, so the
+ * Wraps the browser's speech recognizer. Where Chrome offers on-device
+ * recognition the audio never leaves the computer and the ophthalmic
+ * vocabulary is boosted; otherwise Chrome sends audio to its cloud service,
+ * and the app says so. Also: confirmation tones and spoken read-back, so the
  * doctor does not have to look away from the patient. */
 (function (root) {
   'use strict';
@@ -13,9 +13,20 @@
   SP.supported = !!SR;
   const LANG = 'en-US';
 
+  /** Words worth biasing the recognizer toward: lesion names, zones, drugs. */
+  function vocabulary() {
+    const set = new Set();
+    Object.keys(CH.lesions).forEach(k => CH.lesions[k].say.slice(0, 3).forEach(p => { if (p.length > 3) set.add(p); }));
+    ['fundus', 'anterior'].forEach(c => Object.keys(CH.zones[c]).forEach(k => set.add(CH.zones[c][k].say[0])));
+    Object.keys(CH.quadrants).forEach(k => set.add(k));
+    const drugs = CH.fields['inj.drug'].values;
+    Object.keys(drugs).forEach(k => drugs[k].slice(0, 2).forEach(p => set.add(p)));
+    ["o'clock", 'disc diameter', 'macula on', 'macula off', 'cup to disc', 'right eye', 'left eye', 'both eyes', 'scratch that', 'pinhole', 'nuclear sclerosis', 'weiss ring'].forEach(p => set.add(p));
+    return Array.from(set).slice(0, 220);
+  }
+
   /**
    * handlers: onInterim(text), onFinal(text, hearings best first), onState({ listening, engine, error })
-   * handlers.keep() says where audio may go: true = this computer only, false = Google, undefined = this computer if it can.
    * engine is 'device' (audio stays on this computer), 'cloud' or 'none'.
    */
   SP.create = function (handlers) {
@@ -27,7 +38,6 @@
     let local = 'unknown';
     let mutedUntil = 0;
     let usePhrases = true;
-    const keep = () => (h.keep ? h.keep() : undefined);
     let restartTimer = null;
     let lastError = '';
 
@@ -39,16 +49,12 @@
       r.interimResults = true;
       r.lang = LANG;
       r.maxAlternatives = 5;
-      engine = 'cloud';
-      // setting it on a browser that lacks it would do nothing, and the audio would go to Google
-      const can = local === 'available' && 'processLocally' in r;
-      if (keep() === true && !can) throw new Error('local-not-ready');
-      if (can && keep() !== false) {
-        r.processLocally = true; engine = 'device';
+      if (local === 'available') {
+        try { r.processLocally = true; engine = 'device'; } catch (e) { engine = 'cloud'; }
         if (usePhrases && root.SpeechRecognitionPhrase) {
-          try { r.phrases = CH.hearWords.map(p => new root.SpeechRecognitionPhrase(p, CH.hearBoost)); } catch (e) { /* biasing is optional */ }
+          try { r.phrases = vocabulary().map(p => new root.SpeechRecognitionPhrase(p, 3.0)); } catch (e) { /* biasing is optional */ }
         }
-      }
+      } else engine = 'cloud';
 
       r.onstart = () => { listening = true; lastError = ''; state(); };
       r.onresult = e => {
@@ -66,7 +72,6 @@
         const code = e.error || '';
         if (code === 'no-speech' || code === 'aborted') return;
         if (code === 'phrases-not-supported') { usePhrases = false; return; }
-        if (engine === 'device' && (code === 'language-not-supported' || code === 'service-not-allowed')) { local = 'unknown'; want = false; lastError = 'local-not-ready'; state(); return; }
         lastError = code;
         if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'language-not-supported') want = false;
         state();
@@ -87,12 +92,7 @@
     }
 
     const api = {
-      async start() {
-        if (!SR) return;
-        want = true;
-        if (keep() === true && local !== 'available') await api.checkLocal();
-        if (want) begin();
-      },
+      start() { if (!SR) return; want = true; begin(); },
       stop() { want = false; clearTimeout(restartTimer); if (rec) { try { rec.stop(); } catch (e) { /* already stopped */ } } },
       isListening: () => listening,
       wants: () => want,

@@ -477,30 +477,18 @@
     btn.setAttribute('aria-pressed', String(listening));
     label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Dictate';
     $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space and speak' : 'Mic off';
+    note.innerHTML = '';
     const engine = s ? s.engine : 'cloud', local = s ? s.local : 'unknown';
-    const here = st.keepLocal === true || (st.keepLocal === undefined && (engine === 'device' || local === 'available'));
-    $('#setLocal').checked = here;
-    note.className = 'fine engine ' + (here ? 'device' : 'cloud');
-    note.textContent = here ? 'Audio stays on this computer.' : 'Audio goes to Google to become text. Made-up patients only.';
+    if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Audio stays on this computer.'; }
+    else {
+      note.className = 'fine engine cloud';
+      note.appendChild(document.createTextNode('Audio goes to Google to become text. Made-up patients only. '));
+      if (local === 'downloadable' || local === 'downloading') note.appendChild(el('button', { type: 'button', class: 'quiet', text: local === 'downloading' ? 'Installing…' : 'Keep audio on this computer', onclick: async () => { toast('Downloading…', 6000); const ok = await recog.installLocal(); toast(ok ? 'On-device recognition is ready.' : 'Could not install on-device recognition.'); } }));
+    }
     if (s && s.error) {
-      const msg = { 'not-allowed': 'The microphone was blocked. Allow it for this page in the address bar, then try again.', 'service-not-allowed': 'Speech recognition is not allowed in this browser window.', 'audio-capture': 'No microphone was found.', network: 'The speech service could not be reached.', 'local-not-ready': 'Speech on this computer is not ready. Turn it on again in Settings.' }[s.error];
+      const msg = { 'not-allowed': 'The microphone was blocked. Allow it for this page in the address bar, then try again.', 'service-not-allowed': 'Speech recognition is not allowed in this browser window.', 'audio-capture': 'No microphone was found.', network: 'The speech service could not be reached.' }[s.error];
       if (msg) toast(msg, 6000);
     }
-  }
-
-  /** "Keep audio on this computer": the first time, Chrome downloads its English speech pack. */
-  async function keepAudioHere(e) {
-    const st = state.settings, box = e.target, on = box.checked;
-    if (recog) recog.stop();
-    if (on) {
-      let ready = recog ? await recog.checkLocal() : 'unsupported';
-      if (ready === 'downloadable' || ready === 'downloading') {
-        box.disabled = true; $('#engineNote').textContent = 'Downloading…';
-        await recog.installLocal(); ready = await recog.checkLocal(); box.disabled = false;
-      }
-      if (ready !== 'available') { st.keepLocal = false; store.saveSettings(); micUI(null); toast(ready === 'downloadable' ? 'The download did not finish. Try again.' : 'This browser cannot do that. It needs Chrome on a computer.', 6000); return; }
-    }
-    st.keepLocal = on; store.saveSettings(); micUI(null);
   }
 
   function setupVoice() {
@@ -508,7 +496,6 @@
       onInterim: t => { $('#interim').textContent = t; },
       onFinal: (t, alts) => { $('#interim').textContent = ''; hearAll(CH.hearing.pick(alts, { ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' }) || t, 'voice'); },
       onState: micUI,
-      keep: () => state.settings.keepLocal,
     });
     micUI(null);
     if (CH.speech.supported) recog.checkLocal();
@@ -562,7 +549,6 @@
     $('#modeHands').checked = st.mode !== 'ptt'; $('#modePtt').checked = st.mode === 'ptt';
     $('#setReadBack').checked = !!st.readBack; $('#setSounds').checked = !!st.sounds; $('#setFollow').checked = !!st.follow;
     $$('input[name="mode"]').forEach(r => r.addEventListener('change', () => { st.mode = r.value; if (recog) recog.stop(); store.saveSettings(); micUI(null); }));
-    $('#setLocal').addEventListener('change', keepAudioHere);
     $('#setReadBack').addEventListener('change', e => { st.readBack = e.target.checked; store.saveSettings(); });
     $('#setSounds').addEventListener('change', e => { st.sounds = e.target.checked; store.saveSettings(); });
     $('#setFollow').addEventListener('change', e => { st.follow = e.target.checked; store.saveSettings(); });

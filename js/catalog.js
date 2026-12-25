@@ -820,18 +820,5 @@
     o[ks[ks.length - 1]] = value;
   };
 
-  /* Words Chrome's on-device recognizer is nudged toward, and how hard (0 to 10). Tried on 2026-12-25 with computer voices.
-   * Harder than 3.5, or with "o'clock" or the four corner words in the list, it repeats them or writes them for something else. */
-  CH.hearWords = [
-    'right eye', 'left eye', 'both eyes', 'horseshoe tear', 'retinal tear', 'atrophic hole', 'operculated', 'lattice', 'retinal detachment',
-    'retinal dialysis', 'retinoschisis', 'subretinal fluid', 'hemorrhage', 'vitreous hemorrhage', 'preretinal hemorrhage', 'disc hemorrhage',
-    'choroidal', 'choroidal nevus', 'choroidal detachment', 'nevus', 'melanoma', 'drusen', 'exudates', 'cotton wool spots', 'microaneurysms',
-    'neovascularization', 'macular hole', 'macular edema', 'epiretinal membrane', 'posterior vitreous detachment', 'papilledema', 'retinitis',
-    'vitritis', 'staphyloma', 'cobblestone', 'snail track', 'equator', 'ora serrata', 'fovea', 'arcade', 'hyphema', 'hypopyon',
-    'keratic precipitates', 'synechiae', 'pterygium', 'cataract', 'pseudophakic', 'anterior to the equator', 'posterior to the equator', 'macula on',
-    'macula off', 'disc diameters',
-  ];
-  CH.hearBoost = 2.5;
-
   if (typeof module !== 'undefined' && module.exports) module.exports = CH;
 })(typeof window !== 'undefined' ? window : globalThis);

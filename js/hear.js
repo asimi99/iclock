@@ -40,7 +40,7 @@
    */
   function parts(text, opts) {
     const o = opts || {}, clean = (CH.heard ? CH.heard.takeBack(text) : String(text || '')).trim(), held = [];
-    const said = lasered(o.voice && CH.heard && o.retina !== false && !(o.ctx && o.ctx.capture) ? CH.heard.slips(clean) : CH.heard && o.retina !== false ? CH.heard.misheard(clean) : clean);
+    const said = lasered(o.voice && CH.heard && o.retina !== false && !(o.ctx && o.ctx.capture) ? CH.heard.slips(clean) : clean);
     if (!said) return { parts: [], held };
     const asSaid = said.split(/[.;\n]+(?=\s|$)|\n+/).map(s => s.trim()).filter(Boolean);
     const raw = read(asSaid, o.ctx, o.profile);

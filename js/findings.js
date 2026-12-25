@@ -2,7 +2,7 @@
    in this browser only. The pictures are made by the same code that draws the chart (tests/findings-pdf/site.py). */
 (function () {
   'use strict';
-  var CH = window.CH, KEY = 'iclock.keep', NKEY = 'iclock.keep.notes', V = '?v=30';
+  var CH = window.CH, KEY = 'iclock.keep', NKEY = 'iclock.keep.notes', V = '?v=29';
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   var keep = {};
