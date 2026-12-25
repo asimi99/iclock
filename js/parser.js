@@ -134,8 +134,7 @@
     own('maculaOn', false, ['macula off', 'mac off', 'macula involving', 'involving the macula', 'macula involved', 'macula detached', 'macula is off']);
     own('srf', true, ['with subretinal fluid', 'with a cuff of fluid', 'with cuff of fluid', 'with srf', 'with a cuff of subretinal fluid', 'with cuff of subretinal fluid', 'with surrounding subretinal fluid', 'with surrounding fluid']);
     // things the charts have no drawing for: named as not drawn, never read as the retinal detachment or macular hole inside the name
-    own('cannot', true, ['choroidal detachment', 'choroidal detachments', 'serous choroidal detachment', 'hemorrhagic choroidal detachment', 'kissing choroidal detachments', 'choroidal effusion', 'choroidal effusions',
-      'serous choroidal effusion', 'choroidals', 'pigment epithelial detachment', 'pigment epithelial detachments', 'rpe detachment', 'rpe detachments', 'neurosensory detachment', 'neurosensory detachments', 'ped', 'peds', 'pseudo hole', 'pseudohole', 'macular pseudohole', 'macular pseudo hole',
+    own('cannot', true, ['retinitis pigmentosa', 'neurosensory detachment', 'neurosensory detachments',
       'peripheral anterior synechiae', 'peripheral anterior synechia', 'anterior synechiae', 'anterior synechia', 'pas',
       'tears are clear', 'tears are watery', 'tears are normal']);
     own('says', 'worse on the right', ['worseright']); own('says', 'worse on the left', ['worseleft']);
@@ -982,8 +981,10 @@
     function settle(fr) {
       const m = fr.m, link = fr.link;
       if (link) {   // "lattice with atrophic holes inferotemporally": a place or an eye said once belongs to both
-        if (!hasWhere(m)) shareWhere(m, link.m);
-        else if (!hasWhere(link.m)) shareWhere(link.m, m);
+        // ... unless the other one has a place of its own: "PVD with a tear at 5", "VMT with a tear at 5"
+        const ownPlace = (x, from) => L[x.id].chart === 'fundus' && (L[x.id].at || L[x.id].geom === 'global') && (from.pos || from.quadrant);
+        if (!hasWhere(m)) { if (!ownPlace(fr, link.m)) shareWhere(m, link.m); }
+        else if (!hasWhere(link.m) && !ownPlace(link, m)) shareWhere(link.m, m);
         if (!fr.eye) fr.eye = link.eye;
         if (!link.eye) link.eye = fr.eye;
         settle(link);

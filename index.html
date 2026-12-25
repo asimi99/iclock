@@ -17,10 +17,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="EyeClock: voice charting for ophthalmology">
 <meta property="og:description" content="Call out findings and EyeClock draws them on the eye charts and writes the note. A prototype with invented cases only.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/app.css?v=28">
+<link rel="stylesheet" href="css/draw.css?v=29" id="cssDraw">
+<link rel="stylesheet" href="css/app.css?v=29" id="cssCharting" media="not all">
+<script src="js/which.js?v=29"></script>
 </head>
 <body>
 
@@ -34,7 +33,6 @@
       <circle cx="16" cy="16" r="1.9" fill="currentColor"/>
     </svg>
     <span class="brand-name">EyeClock</span>
-    <span class="tag">Prototype</span>
   </div>
 
   <button class="patient" id="patientBtn" type="button" aria-haspopup="dialog">
@@ -42,6 +40,8 @@
     <span class="p-meta" id="pMeta"></span>
     <span class="badge" id="demoBadge" hidden>Demo data</span>
   </button>
+
+  <nav class="topnav" aria-label="More"><button type="button" data-view="findings" id="navFindings">Findings</button><button type="button" data-view="settings" id="navSettings">Settings</button></nav>
 
   <div class="bar-right">
     <button type="button" id="demoBtn" class="quiet demo-btn">Play demo</button>
@@ -51,7 +51,7 @@
     </div>
     <button class="mic" id="micBtn" type="button" aria-pressed="false">
       <span class="mic-dot" aria-hidden="true"></span>
-      <span class="mic-label" id="micLabel">Start listening</span>
+      <span class="mic-label" id="micLabel">Dictate</span>
     </button>
   </div>
 </header>
@@ -62,11 +62,11 @@
     <div class="interim" id="interim" aria-live="polite"></div>
     <form class="type" id="typeForm" autocomplete="off">
       <label for="typeBox">Type findings</label>
-      <textarea id="typeBox" rows="3" placeholder="OD horseshoe tear at 11 o'clock with SRF. OS lattice from 4 to 6 o'clock." spellcheck="false"></textarea>
-      <div class="type-row"><span class="type-hint" id="typeHint">Draws as you finish each sentence, Enter draws the last one</span><button type="submit">Draw</button></div>
+      <textarea id="typeBox" rows="3" spellcheck="false"></textarea>
+      <div class="type-row"><span class="type-hint" id="typeHint">Press Enter to draw</span><button type="submit">Draw</button></div>
     </form>
 
-    <ol class="log" id="log" aria-label="What was heard and what it charted"></ol>
+    <ol class="log" id="log" aria-label="What was heard and what was drawn"></ol>
 
 
     <div class="console-actions">
@@ -78,14 +78,15 @@
     <details class="settings" id="settings">
       <summary>Voice settings</summary>
       <div class="set-row" role="radiogroup" aria-label="Listening mode">
-        <label><input type="radio" name="mode" id="modeHands" value="handsfree"> Hands-free <small>always listening; ordinary talk is ignored</small></label>
-        <label><input type="radio" name="mode" id="modePtt" value="ptt"> Push to talk <small>hold Space, or a foot pedal mapped to Space</small></label>
+        <label><input type="radio" name="mode" id="modeHands" value="handsfree"> Hands-free <small>stays on and skips small talk</small></label>
+        <label><input type="radio" name="mode" id="modePtt" value="ptt"> Push to talk <small>hold Space or a foot pedal</small></label>
       </div>
-      <label class="set-check"><input type="checkbox" id="setReadBack"> Read each entry back aloud</label>
-      <label class="set-check"><input type="checkbox" id="setSounds"> Confirmation tones</label>
-      <label class="set-check"><input type="checkbox" id="setFollow"> Scroll to what was just charted</label>
+      <label class="set-check"><input type="checkbox" id="setReadBack"> Read it back to me</label>
+      <label class="set-check"><input type="checkbox" id="setSounds"> Sounds</label>
+      <label class="set-check"><input type="checkbox" id="setFollow"> Jump to the newest finding</label>
       <p class="fine" id="engineNote"></p>
     </details>
+    <div class="more"><button type="button" data-view="macros" id="tab-macros">My phrases</button><button type="button" data-view="guide" id="tab-guide">Guide</button></div>
     <div class="stats" id="stats"></div>
   </aside>
 
@@ -93,9 +94,7 @@
     <nav class="tabs" role="tablist" aria-label="Views">
       <button role="tab" aria-selected="true" data-view="chart" id="tab-chart">Chart</button>
       <button role="tab" aria-selected="false" data-view="note" id="tab-note">Note</button>
-      <button role="tab" aria-selected="false" data-view="macros" id="tab-macros">Shorthand</button>
       <button role="tab" aria-selected="false" data-view="findings" id="tab-findings">Findings</button>
-      <button role="tab" aria-selected="false" data-view="guide" id="tab-guide">Guide</button>
     </nav>
 
     <div class="view" id="view-chart" role="tabpanel" aria-labelledby="tab-chart"></div>
@@ -104,12 +103,12 @@
       <div class="view-head">
         <div>
           <h2>Note</h2>
-          <p class="lede">Written from the structured record. Paste it into the chart, or print the full record sheet with both drawings and attach the PDF.</p>
+          <p class="lede">Copy it into the chart, or print it with the drawings.</p>
         </div>
         <div class="btns">
           <button type="button" id="copyNote">Copy note</button>
-          <button type="button" id="printBtn">Print record sheet</button>
-          <button type="button" id="pngBtn" class="quiet">Save drawings as images</button>
+          <button type="button" id="printBtn">Print</button>
+          <button type="button" id="pngBtn" class="quiet">Save drawings</button>
           <button type="button" id="jsonBtn" class="quiet">Save data file</button>
         </div>
       </div>
@@ -118,6 +117,7 @@
 
     <div class="view" id="view-macros" role="tabpanel" aria-labelledby="tab-macros" hidden></div>
     <div class="view" id="view-findings" role="tabpanel" aria-labelledby="tab-findings" hidden></div>
+    <div class="view" id="view-settings" role="tabpanel" aria-label="Settings" hidden></div>
     <div class="view" id="view-guide" role="tabpanel" aria-labelledby="tab-guide" hidden></div>
   </main>
 </div>
@@ -134,7 +134,7 @@
       <label>Visit date <input id="pfDate" type="text" autocomplete="off"></label>
     </div>
     <h3>Autorefraction</h3>
-    <p class="fine">Until the tool is connected to the clinic's systems, paste the autorefractor reading here (for example “R -2.50 -0.75 x 180  L -1.25 -0.50 x 90”).</p>
+    <p class="fine">Paste the reading here</p>
     <div class="dlg-row">
       <label class="sr" for="arPaste">Autorefractor reading</label>
       <input id="arPaste" type="text" placeholder="R -2.50 -0.75 x 180  L -1.25 -0.50 x 90" autocomplete="off">
@@ -148,9 +148,9 @@
       <button type="button" id="followUpBtn">Follow-up of this record</button>
       <button type="button" id="blankBtn">Blank record</button>
     </div>
-    <p class="fine">This prototype keeps the record in this browser only. Do not enter real patient information.</p>
+    <p class="fine">Saved in this browser only. No real patient information, please.</p>
     <div class="dlg-foot">
-      <button type="button" id="clearBtn" class="danger quiet">Erase everything stored here</button>
+      <button type="button" id="clearBtn" class="danger quiet">Erase everything</button>
       <span class="grow"></span>
       <button value="close">Done</button>
     </div>
@@ -160,37 +160,38 @@
 <section class="notice" id="firstVisit" role="region" aria-labelledby="fvTitle" hidden>
   <h2 id="fvTitle">Before you start</h2>
   <ul>
-    <li>This is a prototype for demonstration, with invented cases only.</li>
-    <li>Do not enter real patient information.</li>
-    <li>In Chrome's default mode, speech audio goes to Google's speech service.</li>
-    <li>The record stays in this browser.</li>
+    <li>This is a demo with made-up patients</li>
+    <li>Don’t enter real patient information</li>
+    <li>When you dictate, the audio goes to Google to become text</li>
+    <li>What you enter stays in this browser</li>
   </ul>
   <div class="notice-foot"><button type="button" id="fvOk" class="quiet">Skip demo</button><button type="button" id="fvDemo">Play demo</button></div>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/catalog.js?v=28"></script>
-<script src="js/parser.js?v=28"></script>
-<script src="js/heard.js?v=28"></script>
-<script src="js/fundus.js?v=28"></script>
-<script src="js/anterior.js?v=28"></script>
-<script src="js/summary.js?v=28"></script>
-<script src="js/macros.js?v=28"></script>
-<script src="js/soft.js?v=28"></script>
-<script src="js/gaze.js?v=28"></script>
-<script src="js/postop.js?v=28"></script>
-<script src="js/front.js?v=28"></script>
-<script src="js/store.js?v=28"></script>
-<script src="js/hear.js?v=28"></script>
-<script src="js/speech.js?v=28"></script>
-<script src="js/demo.js?v=28"></script>
-<script src="js/findings-data.js?v=28"></script>
-<script src="js/findings.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
-<script src="js/modes.js?v=28"></script>
-<script src="js/compact.js?v=28"></script>
-<script src="js/notice.js?v=28"></script>
-<script src="js/mobile.js?v=28"></script>
+<script src="js/catalog.js?v=29"></script>
+<script src="js/parser.js?v=29"></script>
+<script src="js/heard.js?v=29"></script>
+<script src="js/fundus.js?v=29"></script>
+<script src="js/anterior.js?v=29"></script>
+<script src="js/summary.js?v=29"></script>
+<script src="js/macros.js?v=29"></script>
+<script src="js/soft.js?v=29"></script>
+<script src="js/gaze.js?v=29"></script>
+<script src="js/postop.js?v=29"></script>
+<script src="js/front.js?v=29"></script>
+<script src="js/store.js?v=29"></script>
+<script src="js/hear.js?v=29"></script>
+<script src="js/speech.js?v=29"></script>
+<script src="js/demo.js?v=29"></script>
+<script src="js/findings-data.js?v=29"></script>
+<script src="js/findings.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
+<script src="js/modes.js?v=29"></script>
+<script src="js/draw.js?v=29"></script>
+<script src="js/compact.js?v=29"></script>
+<script src="js/notice.js?v=29"></script>
+<script src="js/mobile.js?v=29"></script>
 </body>
 </html>

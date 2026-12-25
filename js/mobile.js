@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var con = document.querySelector('.console');
-  if (!con || !window.matchMedia) return;
+  if (!con || !window.matchMedia || (window.CH && CH.drawOnly)) return;
   var mq = window.matchMedia('(max-width: 720px)');
 
   var open = document.createElement('button');
@@ -33,8 +33,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
   var demo = document.getElementById('demoBtn');
   if (demo) demo.addEventListener('click', function () { set(false); });
-  var tabs = document.querySelector('.tabs');
-  if (tabs) tabs.addEventListener('click', function () { set(false); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs, .more'), function (n) { n.addEventListener('click', function () { set(false); }); });
   var onChange = function () { if (!mq.matches) set(false); };
   if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
 })();

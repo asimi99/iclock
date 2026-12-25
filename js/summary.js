@@ -108,7 +108,7 @@
     if (size) bits.push(size);
     const attrs = S.attrText(f);
     if (attrs) bits.push(attrs);
-    if (f.note) bits.push(f.note);
+    if (f.note) bits.push(f.type === 'pvr' ? f.note.replace(/\b(?:grade\s+[abcd]|cp|ca)\b/gi, x => (/^grade/i.test(x) ? 'grade ' + x.slice(-1).toUpperCase() : x.toUpperCase())) : f.note);
     let s = bits.join(', ');
     if (f.attrs && f.attrs.status && CH.statuses[f.attrs.status]) s += ' — ' + CH.statuses[f.attrs.status].label;
     if (opts && opts.withEye) s = f.eye + ': ' + s;
@@ -174,8 +174,7 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'choroidal (?:detachments?|effusions?)|choroidals|(?:pigment epithelial|rpe|neurosensory) detachments?|ped|pseudo[- ]?holes?|(?:peripheral )?anterior synechiae?|pas|' +
-    '(?:(?:branch|central|hemi(?:central)?|cilioretinal) )?(?:retinal )?(?:vein|artery) occlusion|[bc]r[va]o|hrvo|vitreo ?macular traction|vmt|pvr(?![\\s,]+(?:grade|stage|[a-d]\\b|cp|ca|post|ant))|(?:retinal (?:arterial )?)?macro ?aneurysms?|(?:posterior )?staphylomas?|lacquer cracks?|roth spots?|(?:(?:cmv|viral|toxoplasma|herpetic) )?(?:chorio)?retinitis|choroiditis|(?:retinal )?vasculitis|vitritis|snow ?balls?|snow ?banks?|snow ?banking|retinoblastomas?|sclopetaria|commotio(?: retinae)?|angioid streaks?|choroidal rupture|papilledema|optic (?:disc )?pit';
+  const NO_MARK_NAMES = 'retinitis pigmentosa|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking';
   const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
   const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b[^.,;]*$/i;
@@ -246,7 +245,7 @@
     }
     return done;
   }
-  S.undrawnLine = it => it.ruledOut ? cap(it.text) : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
+  S.undrawnLine = it => it.ruledOut ? cap(it.text).replace(/\bpvr\b/g, 'PVR') : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
   const undrawnFor = (record, eye, chart) => (record.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
 
   function segmentLines(record, eye, chart) {

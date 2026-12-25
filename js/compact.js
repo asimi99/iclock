@@ -35,11 +35,11 @@
         hint = document.createElement('p');
         hint.className = 'empty-hint';
         var a = document.createElement('button');
-        a.type = 'button'; a.className = 'linkish'; a.textContent = 'show the fields to type in';
+        a.type = 'button'; a.className = 'linkish'; a.textContent = 'Type it in';
         a.addEventListener('click', function () { on = false; try { localStorage.setItem(KEY, '0'); } catch (e) { /* storage unavailable */ } apply(); });
-        hint.appendChild(document.createTextNode('Nothing recorded yet. Say it, or '));
+        hint.appendChild(document.createTextNode('Nothing yet. '));
         hint.appendChild(a);
-        hint.appendChild(document.createTextNode('.'));
+        hint.appendChild(document.createTextNode(''));
         tables[t].parentNode.insertBefore(hint, tables[t]);
       }
       hint.classList.toggle('show', !any);
@@ -48,11 +48,11 @@
   function apply() {
     document.body.classList.toggle('compact', on);
     var b = document.getElementById('compactBtn');
-    if (b) { b.textContent = on ? 'Show all fields' : 'Hide empty fields'; b.setAttribute('aria-pressed', String(!on)); }
+    if (b) { b.textContent = on ? 'Show all' : 'Show less'; b.setAttribute('aria-pressed', String(!on)); }
   }
   function start() {
     var view = document.getElementById('view-chart');
-    if (!view || !window.CH || !CH.store) return;
+    if (!view || !window.CH || !CH.store || CH.drawOnly) return;
     var bar = document.createElement('div');
     bar.className = 'compact-bar';
     var b = document.createElement('button');
@@ -63,7 +63,7 @@
       apply();
     });
     bar.appendChild(b);
-    view.insertBefore(bar, view.firstChild);
+    view.appendChild(bar);
     CH.store.subscribe(function () { setTimeout(mark, 0); });
     view.addEventListener('input', mark);
     view.addEventListener('focusout', function () { setTimeout(mark, 0); });

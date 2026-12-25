@@ -29,7 +29,7 @@
   var gList = el('ol', { class: 'legend gaze-lines', id: 'gazeLines' }), gMiss = el('p', { class: 'gaze-miss', id: 'gazeMiss' });
   var gClear = el('button', { type: 'button', class: 'quiet', id: 'gazeClear', text: 'Clear' }), gSave = el('button', { type: 'button', class: 'quiet', id: 'gazeSave', text: 'Save image' });
   var gCard = el('section', { class: 'sec gaze', id: 'sec-gaze' }, [
-    el('div', { class: 'sec-head' }, [el('h2', { text: 'Eye movements' }), el('span', { class: 'hint', text: 'Say the position, then the measurement: \u201cright gaze 25 ET\u201d, \u201cRIO plus 2\u201d' }), el('div', { class: 'tools' }, [gSave, gClear])]),
+    el('div', { class: 'sec-head' }, [el('h2', { text: 'Eye movements' }), el('span', { class: 'hint', text: 'Try \u201cright gaze 25 ET\u201d' }), el('div', { class: 'tools' }, [gSave, gClear])]),
     el('div', { class: 'gaze-wrap' }, [gSvg, el('div', { class: 'gaze-side' }, [gList, gMiss])]),
   ]);
   function drawGaze() {
@@ -38,7 +38,7 @@
     gList.textContent = '';
     var lines = CH.gaze.describe(m);
     lines.forEach(function (l) { gList.appendChild(el('li', { text: l })); });
-    if (!lines.length) gList.appendChild(el('li', { class: 'empty', text: 'Nothing charted yet' }));
+    if (!lines.length) gList.appendChild(el('li', { class: 'empty', text: 'Nothing yet' }));
     gMiss.textContent = m.missed.length ? 'Not understood: ' + m.missed.join(' \u00b7 ') : '';
   }
   gClear.addEventListener('click', function () { gazeText = ''; set(GKEY, null); drawGaze(); });
@@ -52,7 +52,7 @@
 
   /* ── the check after cataract surgery ── */
   var pList = el('ul', { class: 'postop-list', id: 'postopList' });
-  var pCard = el('section', { class: 'sec postop', id: 'sec-postop', hidden: '' }, [el('div', { class: 'sec-head' }, [el('h2', { text: 'After cataract surgery' }), el('span', { class: 'hint', text: 'Marked only from what was said or drawn' })]), pList]);
+  var pCard = el('section', { class: 'sec postop', id: 'sec-postop', hidden: '' }, [el('div', { class: 'sec-head' }, [el('h2', { text: 'After cataract surgery' }), el('span', { class: 'hint', text: 'Only what you said or drew' })]), pList]);
   function drawPostop() {
     var st = CH.store && CH.store.state, fs = st && st.record ? st.record.findings.filter(function (f) { return f.chart === 'anterior'; }) : [];
     var words = CH.front.byEye(said), res = {}, eyes = [];
@@ -68,23 +68,22 @@
   }
 
   /* ── choosing ── */
-  var PH = { retina: "OD horseshoe tear at 11 o'clock with SRF. OS lattice from 4 to 6 o'clock.", front: 'OD post-op day one. IOL centred in the bag, no retained fragments, wound sealed. OS PCO.', peds: 'Primary 30 ET. Right gaze 25 ET. Left gaze 35 ET. RIO plus 2.' };
   function apply() {
     var m = mode || 'retina';
     document.body.setAttribute('data-mode', m);
     Array.prototype.forEach.call(bar.children, function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-mode') === m)); });
-    var box = document.getElementById('typeBox'); if (box) box.placeholder = PH[m];
+    
     drawPostop(); if (m === 'peds') drawGaze();
   }
   function choose(m) { mode = m; set(KEY, m); apply(); var d = document.getElementById('specDlg'); if (d && d.open) d.close(); }
   function picker() {
-    var d = el('dialog', { id: 'specDlg', 'aria-labelledby': 'specT' }), box = el('div', { class: 'dlg spec-dlg' }, [el('h2', { id: 'specT', text: 'What do you chart' })]);
+    var d = el('dialog', { id: 'specDlg', 'aria-labelledby': 'specT' }), box = el('div', { class: 'dlg spec-dlg' }, [el('h2', { id: 'specT', text: 'Pick a view' })]);
     MODES.forEach(function (m) {
       var b = el('button', { type: 'button', class: 'spec-pick', 'data-mode': m[0] }, [el('b', { text: m[1] }), el('span', { text: m[2] })]);
       b.addEventListener('click', function () { choose(m[0]); });
       box.appendChild(b);
     });
-    box.appendChild(el('p', { class: 'fine', text: 'You can switch at any time above the chart' }));
+    box.appendChild(el('p', { class: 'fine', text: 'You can switch any time' }));
     d.appendChild(box); document.body.appendChild(d);
     d.addEventListener('cancel', function () { choose('retina'); });
     try { d.showModal(); } catch (e) { choose('retina'); }
@@ -119,7 +118,7 @@
     var demo = document.getElementById('demoBtn');
     if (demo) new MutationObserver(function () { document.body.classList.toggle('demo-on', /stop/i.test(demo.textContent)); }).observe(demo, { childList: true, characterData: true, subtree: true });
     drawGaze(); apply();
-    if (!mode) picker();
+    if (!mode && !CH.drawOnly) picker();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

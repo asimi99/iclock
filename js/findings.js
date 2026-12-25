@@ -2,12 +2,12 @@
    in this browser only. The pictures are made by the same code that draws the chart (tests/findings-pdf/site.py). */
 (function () {
   'use strict';
-  var CH = window.CH, KEY = 'iclock.keep', NKEY = 'iclock.keep.notes', V = '?v=28';
-  var NODRAW = ['Vein occlusion', 'Artery occlusion', 'Macroaneurysm', 'Roth spots', 'Angioid streaks', 'Vitreomacular traction', 'Pseudohole', 'Pigment epithelial detachment', 'Lacquer cracks', 'Vitritis', 'Snowballs', 'Retinitis', 'Choroiditis', 'Vasculitis', 'Choroidal detachment', 'Staphyloma', 'Choroidal rupture', 'Commotio', 'Sclopetaria', 'Retinoblastoma', 'Papilledema', 'Optic pit', 'PVR'];
+  var CH = window.CH, KEY = 'iclock.keep', NKEY = 'iclock.keep.notes', V = '?v=29';
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   var keep = {};
   try { keep = JSON.parse(read(KEY) || '{}') || {}; } catch (e) { keep = {}; }
+  Object.keys(keep).forEach(function (k) { if (k.indexOf('draw:') === 0) delete keep[k]; });   // these have drawings now
   function el(tag, attrs, kids) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) { if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); });
@@ -61,9 +61,6 @@
       el('div', {}, [el('h2', { text: 'Findings' }), el('p', { class: 'lede', text: 'Everything EyeClock can draw, and what to say to get it. Tick the ones to keep.' })]),
       el('div', { class: 'btns' }, [total, copy])]));
     v.appendChild(group('Retina, ' + d.fundus.length + ' findings', d.fundus));
-    v.appendChild(el('section', { class: 'fl-group' }, [el('h3', { text: 'Retina, no drawing yet' }),
-      el('p', { class: 'fine', text: 'These are written in the note as text. Tick any that need a drawing.' }),
-      el('ul', { class: 'fl-names' }, NODRAW.map(function (n) { return el('li', {}, [el('label', {}, [tick('draw:' + n, n + ' (needs a drawing)'), el('span', { text: n })])]); }))]));
     v.appendChild(group('Anterior segment, ' + d.anterior.length + ' findings', d.anterior));
     var gz = el('section', { class: 'fl-group' }, [el('h3', { text: 'Eye movements' }),
       el('p', { class: 'fine', text: 'Drawn as you look at the patient, with the patient\u2019s right on the left.' }),

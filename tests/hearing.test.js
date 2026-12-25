@@ -92,14 +92,35 @@ test('H15 anterior synechiae are never drawn as posterior', () => {
 });
 test('H16 a finding with no mark is in the note and the letter, survives undo and follow-up', () => {
   const s = CH.store; s.init(); s.newRecord(new Date(2026, 9, 5)); s.state.ctx = Object.assign({}, none);
-  s.ingest("left eye choroidal detachment inferiorly", { source: 'typed' });
-  assert.match(CH.summary.note(s.state.record), /Choroidal detachment inferiorly? ?\(not drawn\)|Choroidal detachment inferior/);
-  assert.match(CH.summary.letter(s.state.record), /Also noted in the left eye: choroidal detachment/);
+  s.ingest("left eye neurosensory detachment inferiorly", { source: 'typed' });
+  assert.match(CH.summary.note(s.state.record), /Neurosensory detachment inferiorly? ?\(not drawn\)|Neurosensory detachment inferior/);
+  assert.match(CH.summary.letter(s.state.record), /Also noted in the left eye: neurosensory detachment/);
   assert.equal(s.state.record.findings.length, 0);
   s.startFollowUp(new Date(2026, 10, 5)); assert.equal(s.state.record.undrawn.length, 1);
-  s.newRecord(new Date(2026, 9, 5)); s.ingest('left eye choroidal detachment', { source: 'typed' }); s.undo();
+  s.newRecord(new Date(2026, 9, 5)); s.ingest('left eye neurosensory detachment', { source: 'typed' }); s.undo();
   assert.equal(s.state.record.undrawn.length, 0);
 });
 test('H17 a denied or mis-heard one is not written', () => {
-  ['right eye no evidence of vein occlusion or BRVO', 'right eye without a choroidal detachment', 'right eye blurb at 5'].forEach(t => assert.equal(CH.summary.undrawn([], t, 'OD').length, 0, t));
+  ['right eye no evidence of a neurosensory detachment', 'right eye without a neurosensory detachment', 'right eye blurb at 5'].forEach(t => assert.equal(CH.summary.undrawn([], t, 'OD').length, 0, t));
+});
+
+/* The drawing tool: charting words change nothing, and "remove the lattice" takes it off. */
+test('H20 as a drawing tool, history and plan are not kept', () => {
+  const s = CH.store; s.init(); s.newRecord(new Date(2026, 9, 5)); s.drawOnly = true;
+  try {
+    ['chief complaint flashes', 'no diabetes', 'vision 20/40 right'].forEach(t => s.ingest(t, { source: 'typed' }));
+    s.ingest('right eye tear at 11, cup to disc 0.6', { source: 'typed' });
+    s.ingest('assessment retinal detachment left eye', { source: 'typed' }); s.ingest('plan laser at 5', { source: 'typed' });
+    const r = s.state.record;
+    assert.equal(r.history.cc + r.history.systemic.dm + r.eyes.OD.va.sc + r.assessment + r.plan, '');
+    assert.equal(r.findings.length, 1); assert.equal(r.eyes.OD.fundus.cdr, '0.6');
+    assert.equal(s.draws('plan laser today'), false); assert.equal(s.draws('left eye lattice at 4'), true);
+    s.clearDrawing(); assert.equal(s.state.record.findings.length, 0); s.undo(); assert.equal(s.state.record.findings.length, 1);
+  } finally { s.drawOnly = false; }
+});
+test('H21 "remove the lattice" takes off the newest one in that eye', () => {
+  const s = CH.store; s.newRecord(new Date(2026, 9, 5));
+  s.ingest('both eyes lattice at 4', { source: 'typed' }); s.ingest('right eye tear at 11', { source: 'typed' }); s.ingest('remove the lattice', { source: 'typed' });
+  assert.deepEqual(s.state.record.findings.map(f => f.eye + f.type), ['OSlattice', 'ODhorseshoe_tear']);
+  s.undo(); assert.equal(s.state.record.findings.length, 3);
 });

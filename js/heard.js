@@ -44,6 +44,7 @@
          .replace(/\bnot\s+(?:laser|lasers|laserd|laser'd|lazered)\b(?!\s+(?:scars?|marks?|spots?))/gi, 'not lasered')
          .replace(/\bfrom\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:two|too|2)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?=\s*o'?\s?clock)/gi, 'from $1 to $2')
          // "inferior retinue attached": whatever the middle word was heard as, the attached part is not where the detachment is
+         .replace(/\b(sup|inf)[\s.\/-]*(temp|nas(?:al)?)\b\.?/gi, function (m, a, b) { return (/^s/i.test(a) ? 'supero' : 'infero') + (/^t/i.test(b) ? 'temporal' : 'nasal'); })   // 'sup temp'
          .replace(/\b(superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal)\s+(?!retina\b)(?:(?!(?:and|with|but|at|from|to|is|macula|fovea|vitreous|hyaloid|flap|operculum|membrane|traction|detachment|tear|hole|lattice|band|half|quadrant|periphery|retina)\b)[a-z]+\s+){1,3}attached\b/gi, '$1 retina attached');
   }
 

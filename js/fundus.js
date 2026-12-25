@@ -1008,6 +1008,237 @@
     };
   };
 
+  /* ── Vessels, inflammation, injury, and the disc ──────────────────────────
+   * Where there is no settled drawing convention, the shape follows how the finding looks. */
+  /** One splinter of blood lying along the nerve fibres, pointing away from the disc. */
+  function splinter(c, x, y, len, wd) {
+    const a = Math.atan2(y - c.disc.y, x - c.disc.x) + (c.rnd() - 0.5) * 0.3;
+    const vx = Math.cos(a), vy = Math.sin(a);
+    return 'M' + pt(x - vx * len / 2, y - vy * len / 2) + 'Q' + pt(x - vy * wd * 2, y + vx * wd * 2) + ' ' + pt(x + vx * len / 2, y + vy * len / 2) +
+      'Q' + pt(x + vy * wd * 2, y - vx * wd * 2) + ' ' + pt(x - vx * len / 2, y - vy * len / 2) + 'Z';
+  }
+  /** Random points in the band between two radii, across a clock range. */
+  function bandScatter(c, rIn, rOut, from, span, count, gap) {
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      for (let tries = 0; tries < 12; tries++) {
+        const r = Math.sqrt(rIn * rIn + c.rnd() * (rOut * rOut - rIn * rIn)), p = PX(r, from + span * c.rnd());
+        if (dist(p, c.disc) < 0.075 * c.R || pts.some(q => dist(p, q) < gap)) continue;
+        pts.push(p); break;
+      }
+    }
+    return pts;
+  }
+  function bleeds(c, pts) {
+    let d = '', dotsAt = [];
+    pts.forEach((p, i) => { if (i % 3 === 2) dotsAt.push(p); else d += splinter(c, p.x, p.y, 6.5 + c.rnd() * 3.5, 0.95); });
+    return '<path d="' + d + '" fill="' + MAIN(c) + '"/>' + dots(dotsAt, MAIN(c), 3.2);
+  }
+  /** Vein occlusion: hemorrhages through the territory of the blocked vein. */
+  G.vein_block = function (c) {
+    if (c.def.geom === 'global' || c.full) {
+      const rO = 0.52 * c.R;
+      return { body: bleeds(c, bandScatter(c, 0.09 * c.R, rO, 12, 12, 78, 7)), fp: { k: 'r', rIn: 0, rOut: rO }, anchor: { x: PX(rO, 1.5).x, y: PX(rO, 1.5).y, c: 2 }, obst: [] };
+    }
+    const pts = bandPts(c.from, c.span, () => c.rOut, () => c.rIn, c.rOut), a = PX(c.rOut, c.from + c.span / 2);
+    return { body: bleeds(c, bandScatter(c, c.rIn, c.rOut, c.from, c.span, clamp(Math.round(c.span * 8), 8, 60), 6.5)), fp: { k: 'p', pts }, anchor: { x: a.x, y: a.y, c: 2 }, obst: [] };
+  };
+  /** Artery occlusion: pale swollen retina in its territory, with the cherry-red spot when it is central. */
+  G.artery_block = function (c) {
+    const paint = ' fill="' + FILL(c) + '" fill-opacity="0.3" stroke="' + STROKE(c) + '" stroke-width="1" stroke-linejoin="round"';
+    if (c.def.geom === 'global' || c.full) {
+      const r = 0.31 * c.R, a = PX(r, 10.5);
+      return {
+        body: '<path d="' + smooth(blobPts(c.CX, c.CY, r, r * 0.92, c.rnd, 16, 0.04), true) + '"' + paint + '/><circle cx="' + n(c.CX) + '" cy="' + n(c.CY) + '" r="5.6" fill="' + ink('red') + '"/>',
+        fp: { k: 'r', rIn: 0, rOut: r }, anchor: { x: a.x, y: a.y, c: 2 }, obst: [],
+      };
+    }
+    const pts = bandPts(c.from, c.span, () => c.rOut, () => c.rIn, c.rOut), a = PX(c.rOut, c.from + c.span / 2);
+    return { body: '<path d="' + poly(pts, true) + '"' + paint + '/>', fp: { k: 'p', pts }, anchor: { x: a.x, y: a.y, c: 2 }, obst: [] };
+  };
+  /** Macroaneurysm: a round red bulge on a short length of arteriole. */
+  G.bulge = function (c) {
+    const r = clamp(c.w * 0.36, 3.6, 9), L = r * 2.6;
+    return {
+      body: local(c, '<path d="M' + pt(-L, r * 0.5) + 'Q' + pt(0, -r * 0.4) + ' ' + pt(L, r * 0.5) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1.5" stroke-linecap="round"/>') +
+        '<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(r) + '" fill="' + MAIN(c) + '" stroke="' + STROKE(c) + '" stroke-width="0.8"/>',
+      fp: fpCircle(c.x, c.y, L),
+    };
+  };
+  /** Roth spots: hemorrhages with a pale centre. */
+  G.pale_centre = function (c) {
+    const rad = Math.max(c.w / 2, 8), count = countOf(c.f.attrs && c.f.attrs.count, 3, 9), spread = count === 1 ? 0 : Math.max(rad * 0.8, Math.sqrt(count) * 5.4);
+    let body = '';
+    scatter(c.x, c.y, spread, spread, count, c.rnd, 9.5).forEach(p => {
+      body += '<ellipse cx="' + n(p.x) + '" cy="' + n(p.y) + '" rx="4.4" ry="3.6" fill="' + MAIN(c) + '"/><circle cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="1.5" fill="' + ink('paper') + '"/>';
+    });
+    return { body, fp: fpCircle(c.x, c.y, spread + 5.5) };
+  };
+  function jagged(c, x0, y0, a, len, amp) {
+    const pts = [], k = Math.max(4, Math.round(len / 6));
+    for (let j = 0; j <= k; j++) { const s = (len * j) / k, lat = j ? (c.rnd() - 0.5) * 2 * amp : 0; pts.push({ x: x0 + Math.cos(a) * s - Math.sin(a) * lat, y: y0 + Math.sin(a) * s + Math.cos(a) * lat }); }
+    return pts;
+  }
+  /** Angioid streaks: uneven lines spreading out from a ring round the disc. */
+  G.streaks = function (c) {
+    const x = c.disc.x, y = c.disc.y, r0 = 0.062 * c.R, k = 7;
+    let body = '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r0) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1.1" stroke-dasharray="7 2"/>', far = 0;
+    for (let i = 0; i < k; i++) {
+      const a = (i / k) * TAU + 0.35 + (c.rnd() - 0.5) * 0.35, len = (0.2 + c.rnd() * 0.13) * c.R;
+      far = Math.max(far, r0 + len);
+      body += '<path d="' + poly(jagged(c, x + Math.cos(a) * r0, y + Math.sin(a) * r0, a, len, 2), false) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="' + n(1.1 + c.rnd() * 0.7) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    return { body, fp: fpCircle(x, y, far), anchor: { x, y: y + far * 0.7, c: 2 }, obst: [] };
+  };
+  /** Vitreomacular traction: gel still held at the fovea, pulling from the sides. */
+  G.pull = function (c) {
+    const r = Math.max(c.w / 2, 9);
+    let d = '';
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.26; d += 'M' + pt(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r) + 'L' + pt(c.x + Math.cos(a) * 3.4, c.y + Math.sin(a) * 3.4); }
+    return {
+      body: '<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(r) + '" fill="' + STROKE(c) + '" fill-opacity="0.1" stroke="' + STROKE(c) + '" stroke-width="1.2"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1" stroke-linecap="round"/><circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="2.8" fill="' + STROKE(c) + '"/>',
+      fp: fpCircle(c.x, c.y, r + 1),
+    };
+  };
+  /** Pseudohole: the outline of a hole, left empty because the retina is not open. */
+  G.open_ring = function (c) {
+    const r = Math.max(c.w / 2, 5);
+    return { body: '<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(r) + '" fill="' + ink('paper') + '" fill-opacity="0.6" stroke="' + STROKE(c) + '" stroke-width="1.6" stroke-dasharray="4 1.8"/>', fp: fpCircle(c.x, c.y, r + 1) };
+  };
+  /** Pigment epithelial detachment: a sharp-edged dome. */
+  G.dome = function (c) {
+    const r = Math.max(c.w / 2, 6.5), x = c.x, y = c.y;
+    return {
+      body: '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="' + n(r) + '" fill="' + FILL(c) + '" fill-opacity="0.38" stroke="' + STROKE(c) + '" stroke-width="1.8"/>' +
+        '<path d="M' + pt(x - r * 0.6, y + r * 0.1) + 'A' + n(r * 0.62) + ' ' + n(r * 0.62) + ' 0 0 1 ' + pt(x + r * 0.1, y - r * 0.6) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="0.9" stroke-linecap="round"/>',
+      fp: fpCircle(x, y, r + 1),
+    };
+  };
+  /** Lacquer cracks: fine branching lines across the macula. */
+  G.cracks = function (c) {
+    const r = Math.max(c.w / 2, 12);
+    let d = '';
+    [[-0.9, -0.35, 0.18, 1.8], [-0.75, 0.42, -0.3, 1.55], [-0.15, -0.8, 1.25, 1.35]].forEach(q => { d += poly(jagged(c, c.x + q[0] * r, c.y + q[1] * r, q[2], q[3] * r, 1.9), false); });
+    return { body: '<path d="' + d + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>', fp: fpCircle(c.x, c.y, r * 1.05) };
+  };
+  /** Snowballs: round clumps in the gel. */
+  G.balls = function (c) {
+    const rad = Math.max(c.w / 2, 12), count = countOf(c.f.attrs && c.f.attrs.count, 6, 12);
+    let body = '';
+    scatter(c.x, c.y, rad, rad * 0.62, count, c.rnd, 8.5).forEach(p => { body += '<circle cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(2.8 + c.rnd() * 1.1) + '" fill="' + MAIN(c) + '" fill-opacity="0.5" stroke="' + MAIN(c) + '" stroke-width="0.8"/>'; });
+    return { body, fp: fpCircle(c.x, c.y, rad + 3) };
+  };
+  /** Retinitis: a soft-edged pale patch with blood in it. */
+  G.inflamed = function (c) {
+    const rx = Math.max(c.w / 2, 8), ry = Math.max(c.h / 2, 8) * (c.h === c.w ? 0.82 : 1);
+    return { body: cloud(c, rx, ry, 4, 0.2) + dots(scatter(c.x, c.y, rx * 0.7, ry * 0.7, 6, c.rnd, 4), ink('red'), 2.6), fp: fpCircle(c.x, c.y, Math.max(rx, ry) + 1) };
+  };
+  /** Choroiditis: several deep pale spots with clear edges. */
+  G.deep_spots = function (c) {
+    const rad = Math.max(c.w / 2, 11), count = countOf(c.f.attrs && c.f.attrs.count, 5, 14), spread = count === 1 ? 0 : Math.max(rad * 0.8, Math.sqrt(count) * 5);
+    let body = '';
+    scatter(c.x, c.y, spread, spread, count, c.rnd, 9).forEach(p => { body += '<path d="' + smooth(blobPts(p.x, p.y, 4.3, 3.5, c.rnd, 7, 0.14), true) + '" fill="' + FILL(c) + '" fill-opacity="0.45" stroke="' + STROKE(c) + '" stroke-width="1"/>'; });
+    return { body, fp: fpCircle(c.x, c.y, spread + 5) };
+  };
+  /** Vasculitis: a red vessel with a sheath along both sides. */
+  G.sheath = function (c) {
+    const L = Math.max(c.w / 2, 11), wave = x => 'M' + pt(x, L) + 'C' + pt(x + 3.4, L * 0.4) + ' ' + pt(x - 3.4, -L * 0.4) + ' ' + pt(x, -L);
+    return {
+      body: local(c, '<path d="' + wave(0) + '" fill="none" stroke="' + FILL(c) + '" stroke-opacity="0.55" stroke-width="7.5" stroke-linecap="round"/><path d="' + wave(-3.8) + wave(3.8) + '" fill="none" stroke="' + FILL(c) + '" stroke-width="1"/>' +
+        '<path d="' + wave(0) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="2" stroke-linecap="round"/>'),
+      fp: fpCircle(c.x, c.y, L + 1),
+    };
+  };
+  /** Choroidal detachment: a smooth solid dome from the ora, brown because it is choroid. */
+  G.choroid_dome = function (c) {
+    const rO = c.rOut, rI = Math.max(8, Math.min(c.rIn, rO - 14)), span = c.full ? 12 : c.span;
+    const lobes = Math.max(1, Math.round(span / 3)), one = span / lobes;
+    let body = '';
+    const all = [];
+    for (let k = 0; k < lobes; k++) {
+      const from = c.from + one * k, edge = q => { const p = []; for (let i = 0; i <= 24; i++) { const t = i / 24; p.push(PX(rO - (rO - rI) * q * Math.pow(Math.sin(Math.PI * t), 0.55), from + one * t)); } return p; };
+      const out = []; for (let i = 24; i >= 0; i--) out.push(PX(rO, from + (one * i) / 24));
+      body += '<path d="' + poly(edge(1).concat(out), true) + '" fill="' + FILL(c) + '" fill-opacity="0.34" stroke="' + STROKE(c) + '" stroke-width="1.7" stroke-linejoin="round"/>' +
+        '<path d="' + smooth(edge(0.55).slice(4, 21), false) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="0.8" stroke-opacity="0.75"/>';
+      all.push.apply(all, edge(1));
+    }
+    const a = PX((rO + rI) / 2, c.full ? 1.5 : c.from + span / 2);
+    if (c.full) return { body, fp: { k: 'r', rIn: rI, rOut: rO }, anchor: { x: a.x, y: a.y, c: 0 }, obst: [], cue: null };
+    const back = []; for (let i = 24; i >= 0; i--) back.push(PX(rO, c.from + (span * i) / 24));
+    return { body, fp: { k: 'p', pts: all.concat(back) }, anchor: { x: a.x, y: a.y, c: 0 }, obst: [] };
+  };
+  /** Staphyloma: the rim of an outward bulge, with ticks pointing into it. */
+  G.basin = function (c) {
+    const r = Math.max(c.w / 2, 12), k = 30;
+    let d = '';
+    for (let i = 0; i < k; i++) { const a = (i / k) * TAU; d += 'M' + pt(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r) + 'L' + pt(c.x + Math.cos(a) * (r - 5), c.y + Math.sin(a) * (r - 5)); }
+    const an = { x: c.x - r * 0.71, y: c.y + r * 0.71, c: 2 };
+    return { body: '<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(r) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1.6"/><path d="' + d + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="0.8"/>', fp: fpCircle(c.x, c.y, r), anchor: an, obst: [] };
+  };
+  /** Choroidal rupture: a crescent curved round the disc, on its temporal side unless another place was said. */
+  G.crescent = function (c) {
+    let dx = c.x - c.disc.x, dy = c.y - c.disc.y, r = Math.hypot(dx, dy);
+    if (r < 5) { r = 0.115 * c.R; dx = c.eye === 'OS' ? 1 : -1; dy = 0; }
+    const a = Math.atan2(dy, dx), half = clamp(clamp(c.w, 13, 30) / r, 0.12, 0.95), th = 3.4, pts = [];
+    for (let i = 0; i <= 14; i++) { const q = i / 14, b = a - half + 2 * half * q; pts.push({ x: c.disc.x + Math.cos(b) * (r + th * Math.sin(Math.PI * q)), y: c.disc.y + Math.sin(b) * (r + th * Math.sin(Math.PI * q)) }); }
+    for (let i = 14; i >= 0; i--) { const q = i / 14, b = a - half + 2 * half * q; pts.push({ x: c.disc.x + Math.cos(b) * (r - th * 0.25 * Math.sin(Math.PI * q)), y: c.disc.y + Math.sin(b) * (r - th * 0.25 * Math.sin(Math.PI * q)) }); }
+    const x = c.disc.x + Math.cos(a) * r, y = c.disc.y + Math.sin(a) * r;
+    return { body: '<path d="' + poly(pts, true) + '" fill="' + FILL(c) + '" fill-opacity="0.75" stroke="' + STROKE(c) + '" stroke-width="1" stroke-linejoin="round"/>', fp: fpCircle(x, y, r * Math.sin(Math.min(half, 1.5)) + 2) };
+  };
+  /** Commotio: flat pale retina with no hard edge. */
+  G.pale_patch = function (c) {
+    const rx = Math.max(c.w / 2, 9), ry = Math.max(c.h / 2, 9) * (c.h === c.w ? 0.8 : 1);
+    return { body: cloud(c, rx, ry, 3, 0.17) + '<path d="' + smooth(blobPts(c.x, c.y, rx, ry, c.rnd, 10, 0.1), true) + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="0.9" stroke-dasharray="1.5 2.6" stroke-linecap="round"/>', fp: fpCircle(c.x, c.y, Math.max(rx, ry) * 1.08) };
+  };
+  /** Sclopetaria: a torn, claw-edged scar with blood and pigment. */
+  G.claw = function (c) {
+    const r = Math.max(c.w / 2, 10), k = 9, ph = c.rnd() * TAU, pts = [];
+    for (let i = 0; i < k * 2; i++) { const a = ph + (i / (k * 2)) * TAU, q = i % 2 ? 0.56 + c.rnd() * 0.1 : 0.95 + c.rnd() * 0.25; pts.push({ x: c.x + Math.cos(a) * r * q, y: c.y + Math.sin(a) * r * q * 0.86 }); }
+    const s = scatter(c.x, c.y, r * 0.48, r * 0.42, 9, c.rnd, 3.2);
+    return { body: '<path d="' + poly(pts, true) + '" fill="' + ink('paper') + '" stroke="' + STROKE(c) + '" stroke-width="1.4" stroke-linejoin="round"/>' + dots(s.slice(0, 5), STROKE(c), 1.8) + dots(s.slice(5), ink('red'), 2.6), fp: fpCircle(c.x, c.y, r * 1.2) };
+  };
+  /** Retinoblastoma: a pale rounded mass with calcium flecks and a feeding vessel. */
+  G.pale_mass = function (c) {
+    const r = Math.max(c.w / 2, 10), dx = c.disc.x - c.x, dy = c.disc.y - c.y, d0 = Math.hypot(dx, dy) || 1, ux = dx / d0, uy = dy / d0, L = Math.min(r * 1.75, Math.max(r, d0 - 6));
+    let ves = '';
+    if (d0 > r + 4) [-1, 1].forEach(s => { ves += 'M' + pt(c.x + ux * r * 0.85 - uy * s * 2.4, c.y + uy * r * 0.85 + ux * s * 2.4) + 'L' + pt(c.x + ux * L - uy * s * 1.6, c.y + uy * L + ux * s * 1.6); });
+    return {
+      body: (ves ? '<path d="' + ves + '" fill="none" stroke="' + ink('red') + '" stroke-width="1.5" stroke-linecap="round"/>' : '') +
+        '<path d="' + smooth(blobPts(c.x, c.y, r, r * 0.9, c.rnd, 9, 0.08), true) + '" fill="' + ink('paper') + '"/><path d="' + smooth(blobPts(c.x, c.y, r, r * 0.9, c.rnd, 9, 0.08), true) + '" fill="' + FILL(c) + '" fill-opacity="0.5" stroke="' + STROKE(c) + '" stroke-width="1.8"/>' +
+        dots(scatter(c.x, c.y, r * 0.6, r * 0.55, 8, c.rnd, 3.4), ink('black'), 1.5),
+      fp: fpCircle(c.x, c.y, r + 1.5),
+    };
+  };
+  /** Papilledema: a swollen disc, its edge lost under radiating lines. */
+  G.swollen_disc = function (c) {
+    const x = c.disc.x, y = c.disc.y, r0 = 0.045 * c.R, r1 = 0.082 * c.R, k = 26;
+    let d = '';
+    for (let i = 0; i < k; i++) { const a = (i / k) * TAU, q = r1 * (0.88 + c.rnd() * 0.24); d += 'M' + pt(x + Math.cos(a) * r0 * 0.85, y + Math.sin(a) * r0 * 0.95) + 'L' + pt(x + Math.cos(a) * q * 0.92, y + Math.sin(a) * q); }
+    return { body: '<ellipse cx="' + n(x) + '" cy="' + n(y) + '" rx="' + n(r1 * 0.86) + '" ry="' + n(r1 * 0.94) + '" fill="' + FILL(c) + '" fill-opacity="0.36"/><path d="' + d + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="0.8" stroke-linecap="round"/>', fp: fpCircle(x, y, r1 + 1) };
+  };
+  /** Optic pit: a small dark hollow at the temporal edge of the disc. */
+  G.pit = function (c) {
+    const F = CH.FUNDUS, h = c.f.loc && isNum(c.f.loc.clock) ? c.f.loc.clock : c.eye === 'OS' ? 3 : 9, a = ang(h);
+    const x = c.disc.x + Math.sin(a) * F.DISC_RX * c.R * 0.56, y = c.disc.y - Math.cos(a) * F.DISC_RY * c.R * 0.56;
+    return { body: '<ellipse cx="' + n(x) + '" cy="' + n(y) + '" rx="2.1" ry="2.7" fill="' + MAIN(c) + '" fill-opacity="0.8" stroke="' + STROKE(c) + '" stroke-width="0.7"/>', fp: fpCircle(x, y, 4) };
+  };
+  /** PVR: a star fold, the retina drawn in to one point, unless a milder grade was said. */
+  G.star_fold = function (c) {
+    // grade A is haze and clumps in the gel, grade B is a wrinkled surface: only C and beyond are fixed folds
+    const g = /\bgrade\s+([ab])\b/i.exec(String(c.f.note || ''));
+    if (g && /a/i.test(g[1])) { const r0 = Math.max(c.w / 2, 13); return { body: dots(scatter(c.x, c.y, r0, r0, 16, c.rnd, 4), STROKE(c), 2.4), fp: fpCircle(c.x, c.y, r0 + 2) }; }
+    if (g) return G.wrinkle(c);
+    const r = Math.max(c.w / 2, 13), k = 8, ph = c.rnd() * TAU, pts = [];
+    let d = '';
+    for (let i = 0; i < k; i++) {
+      const a = ph + (i / k) * TAU, q = r * (0.86 + c.rnd() * 0.24), b = a + TAU / k / 2;
+      pts.push({ x: c.x + Math.cos(a) * q, y: c.y + Math.sin(a) * q }, { x: c.x + Math.cos(b) * r * 0.42, y: c.y + Math.sin(b) * r * 0.42 });
+      d += 'M' + pt(c.x, c.y) + 'L' + pt(c.x + Math.cos(a) * q, c.y + Math.sin(a) * q);
+    }
+    return { body: '<path d="' + poly(pts, true) + '" fill="' + STROKE(c) + '" fill-opacity="0.16" stroke="' + STROKE(c) + '" stroke-width="1" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + STROKE(c) + '" stroke-width="1.1" stroke-linecap="round"/>', fp: fpCircle(c.x, c.y, r * 1.05) };
+  };
+
   /* ── Tamponade ────────────────────────────────────────────────────────── */
   /** A small word on the chart. The paper-coloured copy underneath keeps it legible over lines
    *  and hatching without relying on paint-order, which some image converters ignore. */

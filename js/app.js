@@ -137,28 +137,28 @@
     const v = $('#view-chart');
     v.appendChild(el('div', { class: 'print-head' }, el('h1', { text: 'Ophthalmic record' }), el('p', { id: 'printLine' })));
 
-    const f = section('sec-fundus', 'Posterior segment', 'Say the eye, the finding, the clock hour and how far out.');
+    const f = section('sec-fundus', 'Posterior segment');
     $('.tools', f).appendChild(el('label', { id: 'ghostWrap', hidden: true }, el('input', { type: 'checkbox', id: 'ghostToggle', onchange: e => { ghostOn = e.target.checked; renderCharts(); } }), ' Show last visit underneath'));
     f.appendChild(el('div', { class: 'charts' }, chartCard('fundus', 'OD'), chartCard('fundus', 'OS')));
     f.appendChild(colourKey('fundus'));
     f.appendChild(table(TABLES.fundus));
     v.appendChild(f);
 
-    const o = section('sec-oct', 'OCT and injections', 'Name the drug and the eye; say the interval as you would to the patient.');
+    const o = section('sec-oct', 'OCT and injections');
     o.appendChild(table(TABLES.oct));
     o.appendChild(el('div', { id: 'injLog' }));
     v.appendChild(o);
 
-    const a = section('sec-anterior', 'Anterior segment', 'Sizes in millimetres; positions by clock hour or distance from the limbus.');
+    const a = section('sec-anterior', 'Anterior segment');
     a.appendChild(el('div', { class: 'charts' }, chartCard('anterior', 'OD'), chartCard('anterior', 'OS')));
     a.appendChild(colourKey('anterior'));
     a.appendChild(table(TABLES.anterior));
     v.appendChild(a);
 
-    const e = section('sec-exam', 'Vision, pressure and refraction', 'Two numbers with no eye named are read as right, then left.');
+    const e = section('sec-exam', 'Vision, pressure and refraction', 'Right first, then left');
     e.appendChild(table(TABLES.exam));
     e.appendChild(el('div', { class: 'src-key' },
-      el('span', null, el('i', { class: 'src-dot src-voice' }), 'spoken'), el('span', null, el('i', { class: 'src-dot src-macro' }), 'from your shorthand'),
+      el('span', null, el('i', { class: 'src-dot src-voice' }), 'spoken'), el('span', null, el('i', { class: 'src-dot src-macro' }), 'from your phrase'),
       el('span', null, el('i', { class: 'src-dot src-import' }), 'already in the chart'), el('span', null, el('i', { class: 'src-dot' }), 'typed')));
     v.appendChild(e);
 
@@ -170,7 +170,7 @@
     h.appendChild(el('div', { class: 'stack' }, field('history.systemic.other', null, { rows: 1 })));
     v.appendChild(h);
 
-    const p = section('sec-plan', 'Assessment and plan', 'Say “assessment” or “plan” and keep talking; say an eye or a section name to go back to charting.');
+    const p = section('sec-plan', 'Assessment and plan');
     p.appendChild(el('div', { class: 'stack' }, el('div', { class: 'two' }, field('assessment', null, { rows: 3 }), field('plan', null, { rows: 3 })), field('followUp', 'Follow-up', { rows: 1 })));
     v.appendChild(p);
   }
@@ -201,7 +201,7 @@
   }
 
   const FLAG = { zone: 'distance from centre assumed', clock: 'clock hour assumed', extent: 'extent assumed', percent: 'fill not stated' };
-  const HOW = { carried: 'carried from last visit', moved: 'moved by hand', macro: 'from shorthand', demo: '', typed: '', voice: '' };
+  const HOW = { carried: 'from last visit', moved: 'moved by hand', macro: 'from your phrase', demo: '', typed: '', voice: '' };
 
   function renderLegends() {
     const rec = state.record;
@@ -210,11 +210,11 @@
       const fs = findingsFor(rec, eye, chart);
       ol.innerHTML = '';
       const un = (rec.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
-      if (!fs.length) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn.' }));
+      if (!fs.length) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn' }));
       fs.forEach((f, i) => {
         const g = geo.resolve(f, store.pupilRadius(eye));
         const flags = el('div', { class: 'flags' });
-        if (!g.placed) flags.appendChild(el('span', { class: 'flag', text: 'not drawn: say where, e.g. “at 2 o’clock”' }));
+        if (!g.placed) flags.appendChild(el('span', { class: 'flag', text: 'not drawn, say where' }));
         if (CH.summary.drawnAs(f)) flags.appendChild(el('span', { class: 'flag', text: CH.summary.drawnAs(f) }));
         (g.assumed || []).forEach(a => { if (FLAG[a]) flags.appendChild(el('span', { class: 'flag', text: FLAG[a] })); });
         if (HOW[f.how]) flags.appendChild(el('span', { class: 'flag src', text: HOW[f.how] }));
@@ -228,7 +228,7 @@
         ol.appendChild(li);
       });
       un.forEach(x => ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }),
-        el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: 'not drawn, written in the note' }))),
+        el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
         el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', onclick: () => store.removeUndrawn(x) })))));
     });
   }
@@ -263,28 +263,30 @@
 
   function chipFor(r) {
     const eyeCls = r.eye === 'OD' ? ' od' : r.eye === 'OS' ? ' os' : '';
-    if (r.kind === 'finding') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), r.label + (r.placed === false ? ' (not drawn yet: say where)' : ''));
+    if (r.kind === 'finding') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), r.label + (r.placed === false ? ' (not drawn, say where)' : ''));
     if (r.kind === 'field') return el('span', { class: 'chip' + eyeCls }, r.eye ? el('b', { text: r.eye + ' ' }) : null, r.label);
     if (r.kind === 'update') return el('span', { class: 'chip', text: r.label });
-    if (r.kind === 'undrawn') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), r.label.replace(' (not drawn)', ': not drawn, written in the note'));
+    if (r.kind === 'undrawn') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), CH.drawOnly ? r.label : r.label.replace(' (not drawn)', ' (in the note only)'));
     if (r.kind === 'context') return el('span', { class: 'chip ctx', text: r.label });
     if (r.kind === 'command') return el('span', { class: 'chip cmd', text: r.label });
-    if (r.why === 'held') return el('span', { class: 'chip miss', text: 'not drawn, not a definite finding of today: ' + r.label });
-    if (r.why === 'eye') return el('span', { class: 'chip miss', text: 'not charted: say which eye first' });
-    return el('span', { class: 'chip miss', text: 'not charted: ' + r.label });
+    if (r.why === 'held') return el('span', { class: 'chip miss', text: 'not drawn, unsure or not from today: ' + r.label });
+    if (r.why === 'eye') return el('span', { class: 'chip miss', text: 'which eye?' });
+    if (r.why === 'charting') return el('span', { class: 'chip ctx', text: r.label });
+    return el('span', { class: 'chip miss', text: 'skipped: ' + r.label });
   }
 
   function renderLog() {
     const ol = $('#log');
     ol.innerHTML = '';
-    if (!state.log.length) { ol.appendChild(el('li', { class: 'log-empty', text: 'Nothing heard yet. Start listening, type a call-out below, or play the demo exam.' })); return; }
+    if (!state.log.length) { ol.appendChild(el('li', { class: 'log-empty', text: 'Nothing yet' })); return; }
     state.log.slice(-120).forEach(en => {
       const charted = en.results.some(r => r.ok);
       const li = el('li', { class: charted ? '' : 'miss' }, el('span', { class: 'heard', text: en.heard }));
-      if (en.macros && en.macros.length) li.appendChild(el('span', { class: 'via', text: 'your shorthand: ' + en.macros.join(', ') }));
+      if (en.macros && en.macros.length) li.appendChild(el('span', { class: 'via', text: 'your phrase: ' + en.macros.join(', ') }));
       const chips = el('div', { class: 'chips' });
+      if (CH.drawOnly && !en.results.some(r => r.kind !== 'context' && r.why !== 'charting') && en.results.some(r => r.why === 'charting')) { li.className = 'miss'; chips.appendChild(el('span', { class: 'chip miss', text: 'nothing to draw' })); li.appendChild(chips); ol.appendChild(li); return; }
       const only = en.results.length === 1 && en.results[0].kind === 'unparsed';
-      if (only) chips.appendChild(el('span', { class: 'chip miss', text: en.results[0].why === 'eye' ? 'nothing charted: say which eye first' : en.results[0].why === 'held' ? 'not drawn: only suspected, or not a finding of today' : 'nothing charted' }));
+      if (only) chips.appendChild(el('span', { class: 'chip miss', text: en.results[0].why === 'eye' ? 'which eye?' : en.results[0].why === 'held' ? 'not drawn, unsure or not from today' : 'skipped' }));
       else en.results.forEach(r => chips.appendChild(chipFor(r)));
       li.appendChild(chips);
       ol.appendChild(li);
@@ -299,7 +301,7 @@
     if (c.capture && CH.fields[c.capture]) now.appendChild(el('span', { class: 'pill cap', text: 'Dictating: ' + CH.fields[c.capture].label.toLowerCase() }));
     if (c.eye === 'OD' || c.eye === 'OS') now.appendChild(el('span', { class: 'pill ' + c.eye.toLowerCase(), text: c.eye + ' · ' + SIDE[c.eye] }));
     else if (c.eye === 'OU') now.appendChild(el('span', { class: 'pill', text: 'Both eyes' }));
-    else now.appendChild(el('span', { class: 'pill', text: 'Say which eye first' }));
+    else now.appendChild(el('span', { class: 'pill', text: 'Which eye?' }));
     const sec = { fundus: 'Posterior segment', anterior: 'Anterior segment', exam: 'Examination', history: 'History' }[c.section];
     if (sec && !c.capture) now.appendChild(el('span', { class: 'pill', text: sec }));
     $$('#eyeInd button').forEach(b => b.setAttribute('aria-pressed', String(c.eye === b.dataset.eye || c.eye === 'OU')));
@@ -317,7 +319,7 @@
     $('#undoBtn').disabled = !state.undo.length;
     $('#redoBtn').disabled = !state.redo.length;
     const st = state.stats;
-    $('#stats').textContent = st.items ? st.items + ' entries charted by voice this visit' : '';
+    $('#stats').textContent = st.items ? st.items + ' by voice this visit' : '';
   }
 
   function renderInjections() {
@@ -434,6 +436,11 @@
     }
     if (opts.sound && st.readBack && ok.length) CH.speech.say(ok.slice(0, 2).map(S.speak).filter(Boolean).join('. ') + (ok.length > 2 ? ', and ' + (ok.length - 2) + ' more' : ''), recog);
     if (st.follow && ok.length && !$('#view-chart').hidden) {
+      if (CH.drawOnly) {
+        const at = ok.find(r => r.kind === 'finding'), card = at && document.querySelector('.chart-card[data-eye="' + at.eye + '"][data-chart="' + at.chart + '"] .chart-wrap');
+        if (card && window.innerWidth <= 760) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return;
+      }
       const id = sectionOf(ok[0]);
       const target = id && document.getElementById(id);
       if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -460,23 +467,23 @@
     const btn = $('#micBtn'), label = $('#micLabel'), note = $('#engineNote');
     const st = state.settings;
     if (!CH.speech.supported) {
-      btn.classList.add('off'); btn.disabled = true; label.textContent = 'No speech recognition here';
+      btn.classList.add('off'); btn.disabled = true; label.textContent = 'Voice needs Chrome';
       note.innerHTML = ''; note.className = 'fine engine cloud';
-      note.textContent = 'This browser cannot recognize speech. Open EyeClock in Chrome to dictate. Typing call-outs and the demo exam work everywhere.';
-      $('#interim').dataset.idle = 'Type a call-out below, or play the demo exam.';
+      note.textContent = 'Open EyeClock in Chrome to dictate. Typing works everywhere.';
+      $('#interim').dataset.idle = 'Type your findings';
       return;
     }
     const listening = !!(s && s.listening);
     btn.setAttribute('aria-pressed', String(listening));
-    label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Start listening';
-    $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space (or the foot pedal) and speak' : 'Not listening';
+    label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Dictate';
+    $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space and speak' : 'Mic off';
     note.innerHTML = '';
     const engine = s ? s.engine : 'cloud', local = s ? s.local : 'unknown';
-    if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Recognition runs on this computer. Audio does not leave it.'; }
+    if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Audio stays on this computer.'; }
     else {
       note.className = 'fine engine cloud';
-      note.appendChild(document.createTextNode('Chrome sends the audio to Google’s speech service in this mode. Invented cases only. '));
-      if (local === 'downloadable' || local === 'downloading') note.appendChild(el('button', { type: 'button', class: 'quiet', text: local === 'downloading' ? 'Installing…' : 'Install on-device recognition', onclick: async () => { toast('Downloading the on-device speech model…', 6000); const ok = await recog.installLocal(); toast(ok ? 'On-device recognition is ready.' : 'Could not install on-device recognition.'); } }));
+      note.appendChild(document.createTextNode('Audio goes to Google to become text. Made-up patients only. '));
+      if (local === 'downloadable' || local === 'downloading') note.appendChild(el('button', { type: 'button', class: 'quiet', text: local === 'downloading' ? 'Installing…' : 'Keep audio on this computer', onclick: async () => { toast('Downloading…', 6000); const ok = await recog.installLocal(); toast(ok ? 'On-device recognition is ready.' : 'Could not install on-device recognition.'); } }));
     }
     if (s && s.error) {
       const msg = { 'not-allowed': 'The microphone was blocked. Allow it for this page in the address bar, then try again.', 'service-not-allowed': 'Speech recognition is not allowed in this browser window.', 'audio-capture': 'No microphone was found.', network: 'The speech service could not be reached.' }[s.error];
@@ -495,7 +502,7 @@
 
     $('#micBtn').addEventListener('click', () => {
       if (!CH.speech.supported) return;
-      if (state.settings.mode === 'ptt') { toast('Push to talk: hold Space while you speak.'); return; }
+      if (state.settings.mode === 'ptt') { toast('Hold Space while you speak'); return; }
       if (recog.wants()) recog.stop(); else recog.start();
     });
 
@@ -520,7 +527,7 @@
       const parts = hearAll(box.value, 'typed').parts;
       box.value = '';
       const hint = $('#typeHint');
-      if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. What it charted is listed below.';
+      if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '';
     });
     // chart each finding as its sentence is finished, so the words and the drawing keep pace with each other
     $('#typeBox').addEventListener('input', () => {
@@ -529,7 +536,7 @@
       if (!m || !m[1].replace(/[.;\s]/g, '')) return;
       hearAll(m[1], 'typed');
       box.value = m[2].replace(/^\s+/, '');
-      const hint = $('#typeHint'); if (hint) hint.textContent = 'Charted as you typed. Keep going, or press Enter for the last one';
+      const hint = $('#typeHint'); if (hint) hint.textContent = 'Press Enter to draw';
     });
     $('#typeBox').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#typeForm').requestSubmit(); }
@@ -578,7 +585,7 @@
     }
     c.dataset.who = who; c.dataset.kind = kind;
     c.querySelector('.who').textContent = who; c.querySelector('.said').textContent = text;
-    c.querySelector('.cap-tag').textContent = kind === 'talk' ? 'Ordinary talk, ignored' : 'Call-out, charted';
+    c.querySelector('.cap-tag').textContent = kind === 'talk' ? 'Skipped' : 'Drawn';
     c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute';
   }
   async function playDemo() {
@@ -595,6 +602,7 @@
       let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
       if (!playing) break;
       const line = lines[i];
+      if (CH.drawOnly && !store.draws(line)) continue;
       caption('Doctor', line, 'call');
       const spoken = say(line, 'Doctor', at('c' + i));
       for (let k = 1; k <= line.length && playing; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
@@ -662,28 +670,30 @@
     const save = () => store.saveProfile();
 
     v.appendChild(el('div', { class: 'view-head' },
-      el('div', null, el('h2', { text: 'My shorthand' }), el('p', { class: 'lede', text: 'Phrases you already say to patients can chart for you. Each one expands into ordinary call-outs, so anything you can dictate can go in a shorthand. These belong to you, not to the tool: every doctor keeps their own.' })),
+      el('div', null, el('h2', { text: 'My phrases' }), el('p', { class: 'lede', text: 'Say something you already tell patients, and EyeClock fills in the findings.' })),
       el('div', { class: 'btns' },
-        el('button', { type: 'button', text: 'Add shorthand', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New shorthand', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
-        el('button', { type: 'button', class: 'quiet', text: 'Save my profile to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
-        el('label', { class: 'quiet', style: 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a profile', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a EyeClock profile.'); } }; rd.readAsText(f); } })),
-        el('button', { type: 'button', class: 'quiet', text: 'Restore the starters', onclick: () => { store.resetProfile(); buildMacros(); } }))));
+        el('button', { type: 'button', text: 'Add a phrase', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New phrase', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
+        el('button', { type: 'button', class: 'quiet', text: 'Save to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
+        el('label', { class: 'quiet', style: CH.drawOnly ? 'cursor:pointer;color:var(--accent)' : 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a file', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a EyeClock profile.'); } }; rd.readAsText(f); } })),
+        el('button', { type: 'button', class: 'quiet', text: 'Reset', onclick: () => { store.resetProfile(); buildMacros(); } }))));
 
     const out = el('div', { class: 'out chips' });
-    const tester = el('input', { type: 'text', id: 'testPhrase', placeholder: 'your left eye looks good', autocomplete: 'off', spellcheck: 'false' });
+    const tester = el('input', { type: 'text', id: 'testPhrase', autocomplete: 'off', spellcheck: 'false' });
     const runTest = () => {
       out.innerHTML = '';
       if (!tester.value.trim()) return;
       const en = store.ingest(tester.value, { dry: true, source: 'typed' });
       if (!en) return;
-      if (en.macros.length) out.appendChild(el('span', { class: 'chip warn', text: 'shorthand: ' + en.macros.join(', ') }));
+      if (en.macros.length) out.appendChild(el('span', { class: 'chip warn', text: 'your phrase: ' + en.macros.join(', ') }));
       en.results.forEach(r => out.appendChild(chipFor(r)));
     };
     tester.addEventListener('input', runTest);
-    v.appendChild(el('div', { class: 'tester' }, el('label', { for: 'testPhrase' }, el('h3', { text: 'Try a phrase without charting it' })), tester, out));
+    v.appendChild(el('div', { class: 'tester' }, el('label', { for: 'testPhrase' }, el('h3', { text: 'Try one' })), tester, out));
 
     const list = el('div', { class: 'list' });
     prof.macros.forEach((m, idx) => {
+      // starter phrases that only fill in charting have no place in the drawing tool
+      if (CH.drawOnly && /^m[1-7]$/.test(m.id) && !store.draws(m.expansion || '')) return;
       const name = el('input', { type: 'text', value: m.name, 'aria-label': 'Name', id: 'mn-' + m.id, onchange: e => { m.name = e.target.value; save(); } });
       const trig = el('input', { type: 'text', value: (m.triggers || []).join(', '), id: 'mt-' + m.id, spellcheck: 'false', onchange: e => { m.triggers = e.target.value.split(',').map(x => x.trim()).filter(Boolean); save(); runTest(); } });
       const exp = el('textarea', { id: 'me-' + m.id, spellcheck: 'false', onchange: e => { m.expansion = e.target.value; save(); runTest(); } });
@@ -693,8 +703,8 @@
           el('input', { type: 'checkbox', checked: m.enabled !== false, 'aria-label': 'Enabled', id: 'mc-' + m.id, onchange: e => { m.enabled = e.target.checked; save(); } }), name,
           el('button', { type: 'button', class: 'quiet danger', text: 'Delete', onclick: () => { prof.macros.splice(idx, 1); save(); buildMacros(); } })),
         el('div', { class: 'macro-grid' },
-          el('label', null, 'When I say (separate alternatives with commas; {eye} stands for right eye, left eye or both eyes)', trig),
-          el('label', null, 'Chart this (written the way you would call it out)', exp))));
+          el('label', null, 'When I say (commas between versions, {eye} for either eye)', trig),
+          el('label', null, 'Write this', exp))));
     });
 
     const corr = el('div');
@@ -708,7 +718,7 @@
     };
     drawCorr();
     v.appendChild(el('div', { class: 'cols' }, list,
-      el('div', null, el('h3', { text: 'Words the recognizer gets wrong' }), el('p', { class: 'fine', text: 'When it writes the left side, read it as the right side. Add your own as you find them.' }),
+      el('div', null, el('h3', { text: 'Misheard words' }), el('p', { class: 'fine', text: 'What it hears, then what you meant' }),
         el('div', { style: 'margin:8px 0' }, el('button', { type: 'button', text: 'Add a correction', onclick: () => { prof.corrections.unshift({ heard: '', meant: '' }); save(); drawCorr(); } })), corr)));
   }
 
@@ -717,7 +727,7 @@
   function buildGuide() {
     const v = $('#view-guide');
     if (v.childNodes.length) return;
-    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Call findings out the way you would to a scribe: the eye, the finding, where it is, how big it is. Order does not matter much, and anything that is not a call-out is ignored, so you can keep talking to the patient.' }))));
+    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Say it the way you would to a scribe. Small talk is skipped.' }))));
     const card = (title, rows, extra) => {
       const c = el('div', { class: 'gcard' }, el('h3', { text: title }));
       if (rows) { const g = el('div', { class: 'say' }); rows.forEach(r => { g.appendChild(el('q', { text: r[0] })); g.appendChild(el('span', { text: r[1] })); }); c.appendChild(g); }
@@ -725,13 +735,13 @@
       return c;
     };
     const g = el('div', { class: 'guide' });
-    g.appendChild(card('The pattern', [
-      ['right eye', 'everything after this goes to the right eye until you say otherwise'],
-      ["horseshoe tear at 2 o'clock, anterior to the equator, half a disc diameter", 'draws the tear there, at that size'],
-      ["lattice from 10 to 12 o'clock", 'ranges are always read clockwise'],
-      ['retinal detachment inferiorly, macula off', 'a quadrant word works in place of a clock hour'],
-      ["at 2 o'clock", 'said on its own, it finishes the finding you just named'],
-      ['both eyes: lattice inferotemporally', 'drawn in each eye, mirrored correctly'],
+    g.appendChild(card('The basics', [
+      ['right eye', 'stays on this eye until you switch'],
+      ["horseshoe tear at 2 o'clock, anterior to the equator, half a disc diameter", 'where it is and how big'],
+      ["lattice from 10 to 12 o'clock", 'always clockwise'],
+      ['retinal detachment inferiorly, macula off', 'a quadrant instead of a clock hour'],
+      ["at 2 o'clock", 'adds to the last finding'],
+      ['both eyes: lattice inferotemporally', 'drawn in both eyes'],
     ]));
     g.appendChild(card('Where', [
       ["at 7:30 · at 11 o'clock", 'clock hour, as you face the patient'],
@@ -748,17 +758,17 @@
       ['3 clock hours', 'extent of lattice, a tear or a detachment'],
       ['hyphema 2 millimetres', 'height of a level'],
       ['trace cells · 2 plus nuclear sclerosis', 'grades'],
-      ['gas bubble 70 percent', 'tamponade fill'],
+      ['gas bubble 70 percent', 'how full'],
     ]));
-    g.appendChild(card('Measurements', [
-      ['vision 20/40 right, 20/25 left', 'two values with no eye named are right then left'],
+    if (!CH.drawOnly) g.appendChild(card('Measurements', [
+      ['vision 20/40 right, 20/25 left', 'right first, then left'],
       ['pinhole 20/25 · vision count fingers', ''],
-      ['pressures 15 and 17 by Goldmann at 10:30', 'method and time are picked up'],
-      ['cup to disc 0.4', 'also redraws the cup on the chart'],
+      ['pressures 15 and 17 by Goldmann at 10:30', 'with method and time'],
+      ['cup to disc 0.4', 'changes the cup in the drawing'],
       ['autorefraction right minus 2.50 minus 0.75 axis 180', ''],
-      ['cornea clear · chamber deep and quiet · macula flat', 'any structure, then what you see'],
+      ['cornea clear · chamber deep and quiet · macula flat', 'name the part, then what you see'],
     ]));
-    g.appendChild(card('Injections, OCT and follow-up', [
+    if (!CH.drawOnly) g.appendChild(card('Injections, OCT and follow-up', [
       ['Eylea right eye, injection number 8', 'drug, eye and count'],
       ['extend to 10 weeks · maintain at 8 weeks', 'treatment interval'],
       ['OCT right eye dry, left eye persistent subretinal fluid', 'what you read off the scan'],
@@ -766,40 +776,44 @@
       ['procedure laser retinopexy right eye 180 spots', 'procedure note'],
       ['see you in 12 weeks', 'follow-up'],
     ]));
-    g.appendChild(card('History, assessment and plan', [
+    if (!CH.drawOnly) g.appendChild(card('History, assessment and plan', [
       ['chief complaint flashes and floaters for three days', ''],
       ['no diabetes · history of hypertension', 'ticks the history'],
-      ['assessment …', 'keeps writing until you name an eye, a section or another heading'],
+      ['assessment …', 'keeps writing until you name an eye or a heading'],
       ['plan …', 'same'],
     ]));
     g.appendChild(card('Fixing things', [
-      ['scratch that', 'undoes the last thing charted'],
-      ['the tear has healed · the detachment has resolved', 'updates what is already drawn'],
+      ['scratch that', 'removes the last thing'],
+      ['the tear has healed · the detachment has resolved', 'updates the drawing'],
       ['other eye', 'switches eye'],
       ['stop listening', 'turns the microphone off'],
       ['read that back', 'repeats the last entry aloud'],
-    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag any lesion on the chart, change its status in the list beneath, or type straight into any box.' })));
+    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag a finding on the drawing, or type in any box.' })));
     const vocab = chart => {
       const d = el('div', { class: 'vocab' });
       Object.keys(CH.lesions).map(k => CH.lesions[k]).filter(l => l.chart === chart).sort((a, b) => a.label.localeCompare(b.label)).forEach(l => d.appendChild(el('div', null, l.label + ' ', el('small', { text: l.say.slice(0, 2).filter(x => x !== l.label.toLowerCase()).join(' · ') }))));
       return d;
     };
-    g.appendChild(card('Everything it can draw, retina', null, vocab('fundus')));
-    g.appendChild(card('Everything it can draw, anterior segment', null, vocab('anterior')));
+    g.appendChild(card('Retina', null, vocab('fundus')));
+    g.appendChild(card('Anterior segment', null, vocab('anterior')));
     v.appendChild(g);
   }
 
   /* ══ Views, patient dialog ═════════════════════════════════════════════ */
 
   function showView(name) {
-    $$('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === name)));
-    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name; });
+    $$('button[data-view]').forEach(b => b.setAttribute(b.closest('.tabs') ? 'aria-selected' : 'aria-pressed', String(b.dataset.view === name)));
+    if (CH.drawOnly) name = name === 'note' ? 'chart' : name === 'macros' ? 'settings' : name;
+    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name && !(CH.drawOnly && name === 'settings' && v.id === 'view-macros'); });
     if (name === 'note') renderNote();
-    if (name === 'macros') buildMacros();
+    if (name === 'macros' || (CH.drawOnly && name === 'settings')) buildMacros();
     if (name === 'guide') buildGuide();
     if (name === 'findings') CH.buildFindings();
     document.body.setAttribute('data-view', name);
   }
+
+  CH.showView = showView;
+  CH.viewFromHash = () => { const view = (location.hash || '').replace('#', ''); return ['note', 'macros', 'guide', 'findings', 'settings'].indexOf(view) >= 0 ? view : 'chart'; };
 
   function setupDialog() {
     const dlg = $('#patientDlg');
@@ -811,7 +825,7 @@
       if (id === 'pfExaminer') { state.settings.examiner = e.target.value.trim(); store.saveSettings(); }
     }));
     $$('[data-load]', dlg).forEach(b => b.addEventListener('click', () => { playing = false; CH.demo.load(b.dataset.load, 'instant'); fill(); dlg.close(); showView('chart'); window.scrollTo(0, 0); }));
-    $('#followUpBtn').addEventListener('click', () => { store.startFollowUp(); fill(); dlg.close(); toast('Follow-up started. The last drawing is carried forward; say what has changed.'); });
+    $('#followUpBtn').addEventListener('click', () => { store.startFollowUp(); fill(); dlg.close(); toast('Last visit’s drawing is loaded. Say what changed.'); });
     $('#blankBtn').addEventListener('click', () => { store.newRecord(); fill(); dlg.close(); });
     $('#arImport').addEventListener('click', () => {
       const raw = $('#arPaste').value.trim();
@@ -824,8 +838,8 @@
     });
     let armed = false;
     $('#clearBtn').addEventListener('click', e => {
-      if (!armed) { armed = true; e.target.textContent = 'Click again to erase'; setTimeout(() => { armed = false; e.target.textContent = 'Erase everything stored here'; }, 3500); return; }
-      armed = false; e.target.textContent = 'Erase everything stored here';
+      if (!armed) { armed = true; e.target.textContent = 'Click again to erase'; setTimeout(() => { armed = false; e.target.textContent = 'Erase everything'; }, 3500); return; }
+      armed = false; e.target.textContent = 'Erase everything';
       store.clearAll(); fill(); dlg.close(); toast('Erased');
     });
   }
@@ -834,16 +848,18 @@
 
   function start() {
     buildChartView();
+    store.drawOnly = !!CH.drawOnly;
     const had = store.init();
     store.subscribe((s, change) => renderAll(change));
     setupVoice();
     setupOutputs();
     setupDialog();
-    $$('.tabs button').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.view === 'chart' ? location.pathname : '#' + b.dataset.view); showView(b.dataset.view); }));
+    $$('button[data-view]').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', b.dataset.view === 'chart' ? location.pathname + location.search : '#' + b.dataset.view); showView(b.dataset.view); }));
     $('#demoBtn').addEventListener('click', playDemo);
-    if (!had) CH.demo.load('tear', 'instant');
+    if (!had && CH.drawOnly) store.newRecord();
+    else if (!had) CH.demo.load('tear', 'instant');
     else renderAll({ log: true, replaced: true });
-    const fromHash = () => { const view = (location.hash || '').replace('#', ''); showView(['note', 'macros', 'guide', 'findings'].indexOf(view) >= 0 ? view : 'chart'); };
+    const fromHash = () => showView(CH.viewFromHash());
     fromHash();
     window.addEventListener('hashchange', fromHash);
   }

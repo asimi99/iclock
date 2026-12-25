@@ -249,6 +249,22 @@
     return { kind: 'command', ok: true, name, label: def ? def.label : name };
   }
 
+  /* As a drawing tool, the only measurements kept are the ones the drawing shows: the cup in the disc, and the pupil. */
+  const DRAWN_FIELDS = ['fundus.cdr', 'pupil.size'];
+  /** Would this sentence change the drawing, or say which eye? (the demo skips the rest) */
+  store.draws = function (text) {
+    const en = store.ingest(text, { dry: true });
+    return !!en && en.results.some(r => r.kind === 'finding' || r.kind === 'update' || r.kind === 'context' || r.kind === 'field');
+  };
+  store.clearDrawing = function () {
+    if (!state.record.findings.length && !(state.record.undrawn || []).length) return;
+    pushUndo(snapshot());
+    const eyes = schema.emptyRecord().eyes;
+    state.record.findings = []; state.record.undrawn = []; state.record.eyes = eyes;
+    state.selectedId = null; state.lastFindingId = null; state.log = [];
+    persist(); emit({ record: true, log: true });
+  };
+
   /**
    * One utterance in, one log entry out.
    * opts: { source: 'voice'|'typed'|'demo'|'macro-test', dry: boolean }
@@ -273,6 +289,21 @@
       return entry;
     }
 
+    // "remove the lattice" takes the newest one off, in the eye being drawn when there is one
+    const off = /^\s*(?:please\s+)?(?:(?:in\s+the\s+)?(right|left)\s+eye,?\s+)?(?:remove|delete|erase|take (?:out|away)|get rid of)\s+(?:the\s+|that\s+)?(?!possible\b|suspected\b)(.+?)[.\s]*$/i.exec(exp.text);
+    if (off && !opts.dry) {
+      const types = /^(?:tear|break)s?$/i.test(off[2]) ? ['horseshoe_tear', 'giant_tear', 'operculated_hole', 'atrophic_hole'] : CH.parser.parse(off[2], { eye: 'OD', section: null, capture: null }).actions.filter(a => a.kind === 'finding' && a.finding).map(a => a.finding.type);
+      const eye = off[1] ? (/^r/i.test(off[1]) ? 'OD' : 'OS') : state.ctx.eye;
+      const hit = types.length ? state.record.findings.slice().reverse().find(f => types.indexOf(f.type) >= 0 && ((eye !== 'OD' && eye !== 'OS') || f.eye === eye)) : null;
+      if (types.length) {
+        if (hit) { pushUndo(snapshot()); state.record.findings.splice(state.record.findings.indexOf(hit), 1); if (state.lastFindingId === hit.id) state.lastFindingId = null; }
+        entry.results.push({ kind: 'command', ok: !!hit, name: 'remove', label: hit ? 'Removed: ' + hit.eye + ' ' + CH.summary.describe(hit) : 'Nothing to remove' });
+        state.log.push(entry); state.stats.utterances++;
+        persist(); emit({ record: !!hit, log: true, entry });
+        return entry;
+      }
+    }
+
     const before = snapshot();
     const how = exp.used.length ? 'macro' : entry.source;
     // "two tears at 10 and 2" is two tears, not two at each hour
@@ -286,6 +317,7 @@
         if (a.section) bits.push(sectionLabel[a.section] || a.section);
         if (bits.length) r = { kind: 'context', ok: true, label: bits.join(' · ') };
       } else if (a.kind === 'finding' && a.finding) r = addFinding(Object.assign({ text: a.text }, a.finding), how);
+      else if (a.kind === 'field' && store.drawOnly && DRAWN_FIELDS.indexOf(a.path) < 0) r = { kind: 'unparsed', why: 'charting', label: a.text || a.value };
       else if (a.kind === 'field') r = setField(a.eye, a.path, a.value, a.mode, a.text, how);
       else if (a.kind === 'amend') r = amend(a.patch || {}, a.text);
       else if (a.kind === 'update') r = update(a);
