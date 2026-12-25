@@ -70,6 +70,8 @@ button { cursor: pointer; }
 /* buttons */
 button:not(.plain) { border: 1px solid var(--line-strong); background: var(--surface); padding: 6px 12px; border-radius: 7px; font-weight: 600; font-size: 13.5px; }
 button:not(.plain):hover { border-color: var(--accent); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); background: var(--surface); color: inherit; padding: 6px 12px; border-radius: 7px; font-weight: 600; font-size: 13.5px; text-decoration: none; white-space: nowrap; }
+a.btn:hover { border-color: var(--accent); }
 button.quiet { border-color: transparent; background: transparent; color: var(--accent); }
 button.quiet:hover { background: var(--accent-soft); border-color: transparent; }
 button.danger { color: var(--live); }
@@ -244,11 +246,7 @@ textarea.cell { resize: vertical; min-height: 3.2em; line-height: 1.45; }
 .fld > span { font-size: 12px; font-weight: 600; color: var(--muted); }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
-/* booking and injections */
-.book { margin-top: 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; background: var(--surface); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-.book .when { font: 500 15px var(--mono); }
-.book .why { color: var(--muted); font-size: 13.5px; flex: 1; min-width: 200px; }
-.book.empty { border-left-color: var(--line-strong); color: var(--muted); font-size: 13.5px; }
+/* injections */
 .injlog { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
 .injlog table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .injlog th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 2px 10px 4px 0; }
@@ -389,7 +387,7 @@ body.compact .empty-hint.show { display: block; }
   .work { padding: 14px 12px calc(var(--tab-h) + var(--sab) + 92px); }
   .sec { scroll-margin-top: calc(var(--bar-h) + var(--sat) + 10px); }
   .view-head .btns { width: 100%; }
-  .view-head .btns button { flex: 1 1 46%; padding-block: 10px; }
+  .view-head .btns button, .view-head .btns a.btn { flex: 1 1 46%; padding-block: 10px; }
   input, textarea, select, .cell { font-size: 16px; }
   .type input, .type textarea { font-size: 16px; }
 
@@ -431,8 +429,6 @@ body.compact .empty-hint.show { display: block; }
   .tri { border: 0; }
   .tri button[aria-pressed="true"]:not(.plain) { background: none; color: #000; padding: 0; }
   textarea.cell { min-height: 0; }
-  .book { border-left-width: 1px; }
-  .book button { display: none; }
 }
 
 

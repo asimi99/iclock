@@ -122,7 +122,7 @@ test('R12 eye said after the finding overrides the context eye', () => {
   eq([fs[0].eye, fs[0].type, fs[0].loc.clock], ['OS', 'operculated_hole', 5], 'eye/type/clock', r);
 });
 
-test('R13 "2:00" from the recogniser is a clock hour, not a time', () => {
+test('R13 "2:00" from the recognizer is a clock hour, not a time', () => {
   const r = run('atrophic hole at 2:00 near the ora', C('OD', 'fundus'));
   const fs = findings(r);
   eq(fs.length, 1, 'finding count', r);
@@ -316,7 +316,7 @@ test('N02 negation ends at "but": lattice still drawn', () => {
 
 test('N03 denies blood thinners', () => {
   const r = run('denies blood thinners');
-  eq(val(r, 'history.systemic.anticoag'), 'no', 'anticoagulation', r);
+  eq(r.actions.filter(a => a.kind === 'field' || a.kind === 'finding').length, 0, 'charts nothing now the tick is gone', r);
 });
 
 /* ── Small talk ───────────────────────────────────────────────────────────── */

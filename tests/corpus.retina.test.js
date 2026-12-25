@@ -1277,7 +1277,7 @@ test('X24 both eyes, then back to one eye', () => {
   c.done();
 });
 
-test('X25 an unrecognised lesion with a location must not relocate the previous tear (store)', () => {
+test('X25 an unrecognized lesion with a location must not relocate the previous tear (store)', () => {
   fresh(); say('right eye', "horseshoe tear at 11 o'clock", 'large PED inferior to the fovea');
   const c = forStore(); const t = sf('OD', 'horseshoe_tear')[0];
   if (c(t, 'tear')) {

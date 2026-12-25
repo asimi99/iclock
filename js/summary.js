@@ -1,7 +1,7 @@
 /* EyeClock — words out.
  * Turns the structured record back into language: one-line finding
  * descriptions, the spoken read-back, the note that is pasted into the
- * chart, the letter to the referring doctor, and the booking request. */
+ * chart, and the letter to the referring doctor. */
 (function (root) {
   'use strict';
   const CH = (root.CH = root.CH || {});
@@ -19,6 +19,7 @@
     if (!z || z.w == null) return '';
     const def = CH.lesions[f.type] || {};
     if (def.geom === 'level') return num(z.w) + ' mm';
+    if (z.microns && z.microns === Math.round(z.w * 1000)) return num(z.microns) + ' microns';
     if (z.h != null && z.h !== z.w) return num(z.w) + ' × ' + num(z.h) + ' ' + unitLabel(z.unit);
     if (z.unit === 'ch') return num(z.w) + (z.w === 1 ? ' clock hour' : ' clock hours');
     return num(z.w) + ' ' + unitLabel(z.unit);
@@ -51,6 +52,19 @@
     return parts.join(', ');
   };
 
+  /** More said about a finding already charted. Words kept as said add up, and a later "lasered" replaces "not lasered". */
+  S.addAttrs = function (into, from) {
+    if (!from) return into;
+    const undone = x => /^(?:not|no longer)\b.*\b(?:lasered|treated|sealed|closed|healed|repaired)\b/.test(x);
+    let says = (into.says || []).slice();
+    if (from.status) says = says.filter(x => !undone(x));
+    else if ((from.says || []).some(undone)) delete into.status;
+    (from.says || []).forEach(x => { if (says.indexOf(x) < 0) says.push(x); });
+    Object.assign(into, from);
+    if (says.length) into.says = says; else delete into.says;
+    return into;
+  };
+
   S.attrText = function (f) {
     const a = f.attrs || {};
     const out = [];
@@ -59,6 +73,7 @@
     if (a.grade) out.push(a.grade);
     if (a.severity) out.push(a.severity);
     if (a.count && a.count !== 'single') out.push(String(a.count));
+    if (a.percent != null) out.push(num(a.percent) + '%');
     if (a.depth) out.push(a.depth);
     if (a.bullous) out.push('bullous');
     if (a.shallow) out.push('shallow');
@@ -69,14 +84,25 @@
     if (a.chronic) out.push('chronic');
     if (a.srf) out.push('with subretinal fluid');
     if (a.traction) out.push('with traction');
+    if (a.says) a.says.forEach(x => out.push(x));
     return out.join(', ');
+  };
+
+  /** The finding's name in words: the one that was said, when the drawing is more exact than that. */
+  S.label = function (f) {
+    const def = CH.lesions[f.type] || { label: f.type };
+    return f.called && def.called && Object.keys(def.called).some(k => def.called[k] === f.called) ? f.called : def.label;
+  };
+  /** "drawn as a horseshoe tear", when only "tear" was said. */
+  S.drawnAs = function (f) {
+    const def = CH.lesions[f.type];
+    return def && S.label(f) !== def.label && f.type !== 'melanoma' ? 'drawn as ' + (/^[aeiou]/i.test(def.label) ? 'an ' : 'a ') + def.label.toLowerCase() : '';
   };
 
   /** "Horseshoe tear at 11:00, anterior to the equator, 0.5 DD, with subretinal fluid — sealed" */
   S.describe = function (f, opts) {
-    const def = CH.lesions[f.type] || { label: f.type };
-    const bits = [def.label];
-    const loc = S.locText(f);
+    const bits = [S.label(f)];
+    const loc = bits[0] === 'Disc hemorrhage' ? S.locText(f).replace(/,? ?at the disc$/, '') : S.locText(f);
     if (loc) bits[0] += ' ' + loc;
     const size = S.sizeText(f);
     if (size) bits.push(size);
@@ -103,7 +129,7 @@
       else if (loc.clock != null) where = spokenClock(loc.clock) + " o'clock";
       const a = f.attrs || {};
       const tail = a.maculaOn === true ? ', macula on' : a.maculaOn === false ? ', macula off' : '';
-      return S.eyeName(f.eye).replace(' eye', '') + ', ' + def.label.toLowerCase() + (where ? ', ' + where : ', location not given') + tail;
+      return S.eyeName(f.eye).replace(' eye', '') + ', ' + S.label(f).toLowerCase() + (where ? ', ' + where : ', location not given') + tail;
     }
     if (result.kind === 'field') return (result.eye ? S.eyeName(result.eye).replace(' eye', '') + ' ' : '') + result.spoken;
     if (result.kind === 'update' || result.kind === 'command' || result.kind === 'macro') return result.label;
@@ -116,7 +142,7 @@
     return m ? H + ' ' + m : String(H);
   }
 
-  /* ── Follow-up → booking request ────────────────────────────────────────── */
+  /* ── Intervals and dates ────────────────────────────────────────────────── */
   S.parseInterval = function (text) {
     if (!text) return null;
     const m = String(text).toLowerCase().match(/(\d+(?:\.\d+)?)\s*(day|week|wk|month|mo|year|yr)s?/);
@@ -130,36 +156,6 @@
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   S.fmtDate = function (d) { return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
   S.addDays = function (d, days) { const x = new Date(d.getTime()); x.setDate(x.getDate() + days); return x; };
-  function mondayOf(d) { const x = new Date(d.getTime()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
-
-  /**
-   * What the front desk needs: when to book and why.
-   * Uses the follow-up interval; falls back to the shortest injection interval.
-   */
-  S.booking = function (record, today) {
-    today = today || new Date();
-    let iv = S.parseInterval(record.followUp);
-    let source = 'follow-up';
-    if (!iv) {
-      ['OD', 'OS'].forEach(eye => {
-        const x = S.parseInterval(record.eyes[eye].inj.interval);
-        if (x && (!iv || x.days < iv.days)) { iv = x; source = 'injection interval'; }
-      });
-    }
-    if (!iv) return null;
-    const target = S.addDays(today, iv.days);
-    const reasons = [];
-    ['OD', 'OS'].forEach(eye => {
-      const inj = record.eyes[eye].inj;
-      if (inj.drug) {
-        const next = inj.number && /^\d+$/.test(inj.number) ? ' (#' + (parseInt(inj.number, 10) + 1) + ')' : '';
-        reasons.push(inj.drug.replace(/\s*\(.*\)/, '') + ' injection ' + eye + next);
-      }
-    });
-    if (!reasons.length) reasons.push('retina follow-up' + (record.visit.dilation ? ', dilated exam' : ''));
-    const line = 'Book in ' + iv.label + ' — week of ' + S.fmtDate(mondayOf(target)) + ' (target ' + S.fmtDate(target) + '). ' + cap(reasons.join('; ')) + '.';
-    return { interval: iv, target, weekOf: mondayOf(target), reasons, source, line };
-  };
 
   /* ── The note ───────────────────────────────────────────────────────────── */
   const pad = (s, n) => { s = String(s == null ? '' : s); return s.length >= n ? s + ' ' : s + ' '.repeat(n - s.length); };
@@ -177,6 +173,82 @@
 
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
+  /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
+  const NO_MARK_NAMES = 'choroidal (?:detachments?|effusions?)|choroidals|(?:pigment epithelial|rpe|neurosensory) detachments?|ped|pseudo[- ]?holes?|(?:peripheral )?anterior synechiae?|pas|' +
+    '(?:(?:branch|central|hemi(?:central)?|cilioretinal) )?(?:retinal )?(?:vein|artery) occlusion|[bc]r[va]o|hrvo|vitreo ?macular traction|vmt|pvr(?![\\s,]+(?:grade|stage|[a-d]\\b|cp|ca|post|ant))|(?:retinal (?:arterial )?)?macro ?aneurysms?|(?:posterior )?staphylomas?|lacquer cracks?|roth spots?|(?:(?:cmv|viral|toxoplasma|herpetic) )?(?:chorio)?retinitis|choroiditis|(?:retinal )?vasculitis|vitritis|snow ?balls?|snow ?banks?|snow ?banking|retinoblastomas?|sclopetaria|commotio(?: retinae)?|angioid streaks?|choroidal rupture|papilledema|optic (?:disc )?pit';
+  const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar)\\s+){0,3})' +
+    '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
+  const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b[^.,;]*$/i;
+  /**
+   * Keep list (of { eye, name, text, chart }) up to date with one sentence. "Remove the choroidal detachment" takes it off.
+   * eye is the eye being charted once the sentence is read. Returns what was added or taken off.
+   */
+  S.undrawn = function (list, sentence, eye) {
+    const s = String(sentence || ''), off = /^\s*(?:please\s+)?(?:remove|delete|erase|take (?:out|away)|get rid of|scratch|cancel)\b/i.test(s), done = [];
+    NO_MARK.lastIndex = 0;
+    let m;
+    while ((m = NO_MARK.exec(s))) {
+      const before = s.slice(0, m.index);
+      if (!off && DENIED.test(before)) continue;
+      const near = (before.match(/\b(?:right eye|left eye|both eyes|od|os|ou)\b/gi) || []).pop(), e = !near ? eye : /^(?:right eye|od)$/i.test(near) ? 'OD' : /^(?:left eye|os)$/i.test(near) ? 'OS' : 'OU';
+      const name = m[2].toLowerCase().replace(/s$/, ''), stop = m[3].search(/\s(?:and|with|but|plus|then|also|in (?:the )?(?:right|left) eye|(?:right|left) eye|both eyes|od|os|ou)\b/i);
+      const text = (m[1].replace(/^(?:an?|the|some)\s+/i, '') + m[2] + (stop < 0 ? m[3] : m[3].slice(0, stop))).replace(/\s+/g, ' ').trim().replace(/haem/gi, 'hem');
+      if (stop >= 0) NO_MARK.lastIndex = m.index + m[1].length + m[2].length + stop;
+      (e === 'OU' ? ['OD', 'OS'] : e === 'OD' || e === 'OS' ? [e] : off ? ['OD', 'OS'] : []).forEach(x => {
+        const at = list.findIndex(y => y.eye === x && (off ? y.name === name : y.text.toLowerCase() === text.toLowerCase()));
+        if (off) { if (at >= 0) done.push(list.splice(at, 1)[0]); return; }
+        if (at >= 0) return;
+        const it = { eye: x, name, text, chart: /synechia|^pa$/.test(name) ? 'anterior' : 'fundus' };
+        list.push(it); done.push(it);
+      });
+    }
+    return done;
+  };
+  /* A finding somebody only suspects is not drawn, but the suspicion belongs in the note, in the words it was said in. */
+  const HEDGE = '(?:possible|possibly|probable|probably|questionable|equivocal|doubtful|suspicious for|suspected|may have|might have|might be|may be|could be|could have|query)';
+  const NOT_TODAY = /\b(?:no|not|without|denies|denied|mother|father|brother|sister|son|daughter|parents?|siblings?|family|relatives?|history of|previous(?:ly)?|last (?:visit|year)|if|when|warned|discussed|counsel+ed|risk of|rule out|return)\b[^.;\n]*$/i;
+  const TAKEN_BACK = /^[\s.,;]*(?:scratch|undo|strike|delete|cancel|remove|never ?mind|ignore) ?(?:that|it)?\b/i;
+  const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
+  let hedged = null, nothingNew = null;
+  /** Add the suspected findings in a sentence to list, as undrawn() does. "Remove the possible tear" takes one off. */
+  S.suspected = function (list, sentence, eye) {
+    if (!CH.heard || !CH.heard.lesionRe) return [];
+    hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
+    nothingNew = nothingNew || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\\s+(?:(?:retinal|peripheral|subretinal)\\s+)?(?:' + CH.heard.lesionRe() + ')\\b(?:\\s*(?:,\\s*)?or\\s+(?:new\\s+)?(?:' + CH.heard.lesionRe() + ')\\b)*', 'gi');
+    return unmarked(list, sentence, eye, hedged, false).concat(unmarked(list, sentence, eye, nothingNew, true));
+  };
+  function unmarked(list, sentence, eye, hedged, plain) {
+    const s = String(sentence || '').replace(/\b(right|left) (?:i|high|hi)\b/gi, '$1 eye')
+      .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?=\s*o'?\s?clock\b)|\b(at|from|to)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi, (m, w, at, n) => (at ? at + ' ' : '') + (HOURS.indexOf((w || n).toLowerCase()) + 1)), done = [];
+    const EYE = /\b(?:right eye|left eye|both eyes|other eye|od|os|ou)\b/gi;
+    const which = (w, now) => (/^(?:right|od)/i.test(w) ? 'OD' : /^(?:left|os)/i.test(w) ? 'OS' : /^other/i.test(w) ? (now === 'OD' ? 'OS' : now === 'OS' ? 'OD' : null) : 'OU');
+    let m;
+    hedged.lastIndex = 0;
+    while ((m = hedged.exec(s))) {
+      const before = s.slice(0, m.index), sentenceSoFar = before.split(/[.;\n]/).pop();
+      const off = /\b(?:remove|delete|erase|take (?:out|away)|get rid of)\s+(?:the\s+|that\s+)?$/i.test(before);
+      let e = eye;
+      (before.match(EYE) || []).forEach(w => { e = which(w, e); });
+      let said = m[0];
+      const inside = said.search(/\s+(?:in|of|on)\s+(?:the\s+)?(?:right eye|left eye|both eyes|other eye|od|os|ou)\b/i);
+      const next = inside < 0 ? said.search(/\s+(?:(?:and|but)\s+)?(?:right eye|left eye|both eyes|od|os|ou)\b/i) : inside;
+      if (inside >= 0) e = which(said.slice(inside).match(EYE)[0], e);
+      if (next >= 0) { said = said.slice(0, next); if (inside < 0) hedged.lastIndex = m.index + next; }
+      if (!off && (NOT_TODAY.test(sentenceSoFar) || TAKEN_BACK.test(s.slice(m.index + m[0].length)))) continue;
+      const text = said.replace(/\s+/g, ' ').trim().replace(/haem/gi, 'hem').replace(/^without (?:any )?/i, 'no ');
+      (e === 'OU' ? ['OD', 'OS'] : e === 'OD' || e === 'OS' ? [e] : off ? ['OD', 'OS'] : []).forEach(x => {
+        const at = list.findIndex(y => y.eye === x && (off ? y.text.toLowerCase().indexOf(text.toLowerCase()) === 0 : y.text.toLowerCase() === text.toLowerCase()));
+        if (off) { if (at >= 0) done.push(list.splice(at, 1)[0]); return; }
+        if (at >= 0) return;
+        const it = { eye: x, name: text.toLowerCase(), text, chart: /synechia|\bpas\b/i.test(text) ? 'anterior' : 'fundus' , ruledOut: plain };
+        list.push(it); done.push(it);
+      });
+    }
+    return done;
+  }
+  S.undrawnLine = it => it.ruledOut ? cap(it.text) : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
+  const undrawnFor = (record, eye, chart) => (record.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
+
   function segmentLines(record, eye, chart) {
     const e = record.eyes[eye];
     const lines = [];
@@ -188,8 +260,10 @@
     }
     if (kv.length) lines.push(eye + ': ' + kv.join('; ') + '.');
     const fs = findingsFor(record, eye, chart);
-    if (fs.length && !kv.length) lines.push(eye + ':');
+    const un = undrawnFor(record, eye, chart);
+    if ((fs.length || un.length) && !kv.length) lines.push(eye + ':');
     fs.forEach((f, i) => lines.push('   ' + (i + 1) + '. ' + S.describe(f)));
+    un.forEach(x => lines.push('   ' + S.undrawnLine(x)));
     return lines;
   }
 
@@ -216,7 +290,6 @@
     });
     if (sys.length) hist.push('Systemic: ' + sys.join('; '));
     const fam = [];
-    Object.keys(h.familyHx).forEach(k => { const v = h.familyHx[k]; if (v) fam.push(CH.fields['history.familyHx.' + k].label.replace('Family: ', '') + ' ' + yn(v)); });
     if (h.family) fam.push(h.family);
     if (fam.length) hist.push('Family history: ' + fam.join('; '));
     if (h.meds) hist.push('Medications: ' + h.meds);
@@ -262,10 +335,7 @@
 
     if (record.assessment) L.push('', 'ASSESSMENT', record.assessment);
     if (record.plan) L.push('', 'PLAN', record.plan);
-    if (record.followUp) {
-      const b = S.booking(record, today);
-      L.push('', 'FOLLOW-UP: ' + record.followUp + (b ? ' (week of ' + S.fmtDate(b.weekOf) + ')' : ''));
-    }
+    if (record.followUp) L.push('', 'FOLLOW-UP: ' + record.followUp);
     return L.join('\n');
   };
 
@@ -276,7 +346,7 @@
     return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
   }
   function lower1(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
-  const NO_ARTICLE = /^(lattice|snail|white without|cobblestone|pigment|drusen|hard exudates|microaneurysms|asteroid|vitreous (haemorrhage|opacities)|silicone|gas|subretinal fluid|retinoschisis|panretinal|laser scars|cryotherapy|chorioretinal|geographic|macular oedema|corneal oedema|descemet|corneal neovasc|punctate|guttae|keratic|sutures|band keratopathy|conjunctival injection|posterior synechiae|iris neovasc|transillumination|posterior capsular|cataract|new vessels)/i;
+  const NO_ARTICLE = /^(lattice|snail|white without|cobblestone|pigment|drusen|hard exudates|microaneurysms|asteroid|vitreous (hemorrhage|opacities)|silicone|gas|subretinal fluid|retinoschisis|panretinal|laser scars|cryotherapy|chorioretinal|geographic|macular edema|corneal edema|descemet|corneal neovasc|punctate|guttae|keratic|sutures|band keratopathy|conjunctival injection|posterior synechiae|iris neovasc|transillumination|posterior capsular|cataract|new vessels)/i;
   /** "a horseshoe tear …", "an operculated hole …", "lattice degeneration …" */
   function withArticle(desc) {
     if (NO_ARTICLE.test(desc)) return desc;
@@ -297,7 +367,6 @@
     const sys = [];
     if (h.systemic.dm === 'yes') sys.push('diabetes');
     if (h.systemic.htn === 'yes') sys.push('hypertension');
-    if (h.systemic.anticoag === 'yes') sys.push('anticoagulation');
     const neg = h.systemic.dm === 'no' && h.systemic.htn === 'no';
     if (sys.length) intro += ' Relevant medical history includes ' + sentenceList(sys) + '.';
     else if (neg) intro += ' There is no history of diabetes or hypertension.';
@@ -314,6 +383,7 @@
       const bits = [];
       if (e.sle.ns) bits.push(e.sle.ns + ' nuclear sclerosis');
       a.forEach(f => bits.push(withArticle(lower1(S.describe(f)))));
+      undrawnFor(record, eye, 'anterior').forEach(x => bits.push(lower1(x.text)));
       if (bits.length) ex.push('Anterior segment of the ' + S.eyeName(eye) + ': ' + bits.join('; ') + '.');
     });
     ['OD', 'OS'].forEach(eye => {
@@ -325,6 +395,8 @@
         const normal = [e.fundus.vitreous && 'vitreous ' + e.fundus.vitreous, e.fundus.disc && 'disc ' + e.fundus.disc, e.fundus.macula && 'macula ' + e.fundus.macula, e.fundus.periphery && 'periphery ' + e.fundus.periphery, e.fundus.pvr && 'PVR ' + e.fundus.pvr].filter(Boolean);
         if (normal.length) ex.push('The ' + S.eyeName(eye) + ' fundus: ' + normal.join(', ') + '.');
       }
+      const un = undrawnFor(record, eye, 'fundus');
+      if (un.length) ex.push('Also noted in the ' + S.eyeName(eye) + ': ' + sentenceList(un.map(x => S.undrawnLine(x).replace(' (not drawn)', '')).map(x => (/^[A-Z]{2}/.test(x) ? x : lower1(x)))) + '.');
       if (e.oct.findings || e.oct.cst) ex.push('OCT of the ' + S.eyeName(eye) + ': ' + [e.oct.findings, e.oct.cst && 'central subfield thickness ' + e.oct.cst + ' µm'].filter(Boolean).join(', ') + '.');
       if (e.inj.drug) ex.push('The ' + S.eyeName(eye) + ' received an intravitreal injection of ' + e.inj.drug + (e.inj.number ? ' (injection ' + e.inj.number + ')' : '') + (e.inj.interval ? '; the treatment interval is now ' + e.inj.interval : '') + '.');
     });

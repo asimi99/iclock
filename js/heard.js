@@ -26,6 +26,27 @@
   function lastLesion(x) { var re = new RegExp('\\b' + lesionRe() + '\\b', 'gi'), m, at = null; while ((m = re.exec(x))) { at = { index: m.index, text: m[0] }; if (m.index === re.lastIndex) re.lastIndex++; } return at; }
   function num(w) { return NUM[String(w).toLowerCase()] || w; }
 
+  // "possible tear at 2, scratch that" takes back the suspicion, not the finding before it
+  function takeBack(t) { return String(t || '').replace(/\b(?:possible|probable|questionable|suspected|query|might be|may be|could be)\b[^.,;\n]*[.,;\s]+(?:scratch|undo|strike|delete|cancel|remove) (?:that|it)\b/gi, ' '); }
+
+  // small words the recognizer swaps that would turn a finding round: "know fluid", "not lasers", "from one two three o'clock"
+  var HOUR = "(?:1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:[: ](?:30|thirty))?";
+  var ONE_AT = new RegExp("(^|[,;]\\s*|\\b(?:and|with|tears?|holes?|breaks?|patches|scars)\\s+)one\\s+(?:is\\s+)?(?=at\\s+" + HOUR + "\\b)", 'gi');
+  var NOT_THAT = new RegExp("(\\bat\\s+" + HOUR + "(?:\\s*o'?\\s?clock)?)[\\s,]+(?:(?:oh\\s+)?(?:no|wait|sorry|actually|i mean|i meant|make (?:that|it)|move (?:it|that|this) to|change (?:it|that|this) to|rather)[\\s,]+)+(?:at\\s+)?(" + HOUR + ")(?:\\s*o'?\\s?clock)?(?=\\s*(?:$|[,.;]|and\\b|with\\b))", 'gi');
+  function slips(t) {
+    return String(t || '')
+         .replace(/\b(cup[\s-]to[\s-]disc(?: ratio)?|c\/?d(?: ratio)?)\s+(?:of\s+|is\s+)?(0?\.\d+)[\s,]+(?:and\s+)?((?:right|left) eye|od|os)\s+(0?\.\d+)/gi, '$1 $2. $3 $1 $4')
+         // "one at 10 and one at 2": "one" is a tear, not one o'clock
+         .replace(ONE_AT, '$1')
+         // "at 2, no wait, 3 o'clock": the second hour replaces the first
+         .replace(NOT_THAT, function (m, was, now) { return "at " + now + " o'clock"; })
+         .replace(/\bknow\s+(?=(?:orange pigment|(?:subretinal |sub retinal )?fluid|srf|traction|drusen|pigment|edema|bleeding|hemorrhage)\b)/gi, 'no ')
+         .replace(/\bnot\s+(?:laser|lasers|laserd|laser'd|lazered)\b(?!\s+(?:scars?|marks?|spots?))/gi, 'not lasered')
+         .replace(/\bfrom\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:two|too|2)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?=\s*o'?\s?clock)/gi, 'from $1 to $2')
+         // "inferior retinue attached": whatever the middle word was heard as, the attached part is not where the detachment is
+         .replace(/\b(superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal)\s+(?!retina\b)(?:(?!(?:and|with|but|at|from|to|is|macula|fovea|vitreous|hyaloid|flap|operculum|membrane|traction|detachment|tear|hole|lattice|band|half|quadrant|periphery|retina)\b)[a-z]+\s+){1,3}attached\b/gi, '$1 retina attached');
+  }
+
   function tidy(text, notes) {
     var t = ' ' + String(text || '').replace(/[\u2018\u2019`\u00b4]/g, "'").replace(/[\u201c\u201d]/g, '"') + ' ';
 
@@ -72,10 +93,14 @@
          // a vessel beside the lesion is a remark about it, not the place it is at
          .replace(/\s+(?:next to|near|beside|adjacent to|close to|alongside|along)\s+(?:a|an|the|some)\s+((?:(?:blood|retinal|bridging|large|small|major)\s+)*vessels?)\b/gi, ' ');
 
-    /* 3. words the recogniser swaps for the real ones, and spellings */
-    // a plural the recogniser wrote as a possessive ("microaneurysm's", "tear's"), and "with out"
+    /* 3. words the recognizer swaps for the real ones, and spellings */
+    t = t.replace(/(\d(?:\.\d+)?)\s*(mm|dd|millimet(?:er|re)s?|disc diameters?)\s+(?:by|x)\s+(?=\d+(?:\.\d+)?\s*(?:mm|dd|millimet|disc diam))/gi, '$1 by ');
+    // a plural the recognizer wrote as a possessive ("microaneurysm's", "tear's"), and "with out"
     t = t.replace(/\b(microaneurysm|micro aneurysm|aneurysm|exudate|hemorrhage|haemorrhage|tear|hole|break|scar|spot|tuft|drusen|vessel|floater)'s\b(?!\s+(?:edge|margin|flap|size|base|apex|operculum|border))/gi, function (m, w) { return /drusen/i.test(w) ? w : w + 's'; })
          .replace(/\bwith\s+out\b/gi, 'without');
+    t = slips(t);
+    // "tear at 7, new tear at 9": the word belongs to the finding after it, not the one before
+    t = t.replace(new RegExp('(\\d(?:\\s*o\'clock)?|lasered|sealed|treated|scars)\\s*,?\\s+(?:and\\s+)?(?:an?\\s+)?(?=(?:new|old|fresh)\\s+(?:' + lesionRe() + ')\\s+(?:at|from)\\b)', 'gi'), '$1. ');
     t = t.replace(/\b(horse\s?shoe|flap|retinal|u[\s-]?shaped)[\s-]+(?:tare|tier|tair|terror|tears)\b/gi, '$1 tear')
          .replace(/\b(?:tare|tier|tair)\s+(?=at\b|from\b)/gi, 'tear ')
          .replace(/\bhorse[\s-]?shoe[\s-]+tear/gi, 'horseshoe tear')
@@ -140,8 +165,13 @@
          .replace(/\b(?:going\s+)?clockwise\b/gi, ' ')
          .replace(/\b(at|from|to|through|until|and)\s+(?:(?:about|around|approximately|roughly|maybe|say|probably|nearly|almost|just (?:before|past|after))\s+)+(?=\d)/gi, '$1 ')
          .replace(/\bfrom\s+(\d{1,2}(?::30)?)(?:\s*o'clock)?(?:\s+(?:all the way|right|around|round|over|up|down|across|extending|going|sweeping|continuing|on|that goes|goes)){1,4}\s+to\s+(\d{1,2}(?::30)?)/gi, 'from $1 to $2');
+    // "tear 5 o'clock": the same with the "at" left out
+    t = t.replace(/\b(HST|tears?|holes?|breaks?|lattice|tufts?|scars?|nevus|CHRPE)\s+(?=(?:1[0-2]|[1-9])(?::30)?\s*o'clock\b)/gi, '$1 at ');
     // "HST 11", "lattice 5": a bare number after a lesion is its clock hour
     t = t.replace(/\b(HST|horseshoe tears?|flap tears?|tears?|holes?|breaks?|lattice|tufts?|scars?|nevus|CHRPE)\s+(1[0-2]|[1-9])(:30)?(?=\s*(?:[,.;)]|$|and\b|with\b|right eye|left eye|both eyes))/gi, "$1 at $2$3 o'clock");
+    // "another one at 7": in the same breath it is one more place, at the start of a sentence it waits for the last finding
+    t = t.replace(/(^|[.;\n]\s*)(?:and\s+|then\s+|also\s+|plus\s+)*(?:there(?:'s| is)\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(one|tear|hole|break|patch))?\s+(?=at\b|from\b|\d)/gi, function (m0, pre, noun) { return pre + 'anotherone' + (noun && noun !== 'one' ? '_' + noun.toLowerCase() : '') + ' '; });
+    t = t.replace(/[\s,]+(?:and\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(?:one|tear|hole|break|patch))?\s+(?=at\b|from\b|\d)/gi, ' and ');
     // "HST 12, 1, 2": more bare numbers after that clock hour are the same lesion again at each of them
     t = t.replace(/\b(HST|horseshoe tear|flap tear|retinal tear|tear|atrophic hole|operculated hole|round hole|retinal hole|hole|break|tuft|cryo scar|scar)s?\s+at\s+(1[0-2]|[1-9])(:30)?\s*o'clock((?:\s*(?:,\s*and|,|and|&)\s*(?:at\s+)?(?:1[0-2]|[1-9])(?::30)?(?:\s*o'clock)?)+)(?=\s*(?:[.;)]|$|,\s*(?![\d\s])|with\b|right eye|left eye|both eyes))/gi, function (m, les, h, half, rest) {
       var out = les + ' at ' + h + (half || '') + " o'clock";
@@ -150,15 +180,11 @@
       return out;
     });
     // "at 12, at 3 and at 6" is one list of places
-    t = t.replace(/(^|[.;\n]\s*)(?:and\s+|then\s+|also\s+|plus\s+)*(?:there(?:'s| is)\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(one|tear|hole|break|patch))?\s+(?=at\b|from\b|\d)/gi, function (m0, pre, noun) { return pre + 'anotherone' + (noun && noun !== 'one' ? '_' + noun.toLowerCase() : '') + ' '; });
-    t = t.replace(/[\s,]+(?:and\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(?:one|tear|hole|break|patch))?\s+(?=at\b|from\b)/gi, ' and ')
-         .replace(/(\d(?:\s*o'clock)?)\s*,?\s*(?:and\s+)?at\s+(?=\d)/gi, '$1 and ');
+    t = t.replace(/(\d(?:\s*o'clock)?)\s*,?\s*(?:and\s+)?at\s+(?=\d)/gi, '$1 and ');
 
     /* 5. things that are not findings */
     var L = lesionRe();
-    t = t.replace(/\b(?:(?:serous|hemorrhagic|haemorrhagic|kissing)\s+)?choroidal\s+(?:detachments?|effusions?)\b[^.,;\n]*/gi, ' ').replace(/\bchoroidals\b[^.,;\n]*/gi, ' ')
-         .replace(/\b(?:pigment epithelial|rpe|neurosensory)\s+detachments?\b[^.,;\n]*/gi, ' ').replace(/\bPEDs?\b[^.,;\n]*/g, ' ')
-         .replace(/\bpseudo[\s-]?holes?\b/gi, ' ');
+    // choroidal and pigment epithelial detachments and pseudoholes are left for the grammar, which names them as not drawn
     // gone, closed, peeled, removed: no longer there
     t = t.replace(/[^.,;\n]*\b(?:has|have|is|are|was|were|now|since|been|completely|fully|\s)*\b(?:closed(?!\s+(?:funnel|angle|loop))|resolved|peeled|removed|absorbed|resorbed|reabsorbed|gone|cleared|no longer (?:present|seen|there))\b[^.,;\n]*/gi, ' ')
          .replace(/\b(?:status post|post|after|following|previous|prior|history of)\s+[^.,;\n]*?\b(?:peel|peeling|repair|removal|closure|drainage)\b[^.,;\n]*/gi, ' ')
@@ -170,12 +196,19 @@
     // "Shafer sign negative", "negative for tears", "no outer wall breaks"
     t = t.replace(new RegExp('\\b' + L + '\\s+(?:sign\\s+)?(?:is\\s+|are\\s+|was\\s+|were\\s+)?(?:negative|absent|not\\s+(?:seen|present|visible|identified|appreciated|found))\\b', 'gi'), ' ')
          .replace(new RegExp('\\b(?:negative for|absence of|free of|free from|nil|neg)\\s+(?:any\\s+)?' + L + '\\b(?:\\s*(?:,|or|and|nor)\\s*' + L + '\\b)*', 'gi'), ' ')
-         .replace(new RegExp('\\b(?:no|without|nil)\\s+(?:(?!' + L + '\\b)[a-z-]+\\s+){1,3}' + L + '\\b(?:\\s*(?:,|or|and|nor|\\/)\\s*(?:(?!' + L + '\\b)[a-z-]+\\s+){0,2}' + L + '\\b)*', 'gi'), ' ');
+         .replace(new RegExp('\\b(?:no|without|nil)\\s+(?:(?!' + L + '\\b|(?:fluid|srf|pigment|traction|edema|blood|exudation|leak|leakage|involvement)\\b)[a-z-]+\\s+){1,3}' + L + '\\b(?:\\s*(?:,|or|and|nor|\\/)\\s*(?:(?!' + L + '\\b)[a-z-]+\\s+){0,2}' + L + '\\b)*', 'gi'), function (m) {
+           // "no new tears" is not a finding, and is kept for the note
+           if (notes && /^(?:no|without)\s+(?:any\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\s/i.test(m)) notes.push(m.replace(/\s+/g, ' ').trim());
+           return ' ';
+         });
     // "some fluid around it" belongs to the tear just named
     t = t.replace(/[\s,.;]+(?:and\s+)?(?:then\s+)?(?:there(?:'s| is)\s+)?(?:some\s+|a (?:little|small|shallow)\s+|a cuff of\s+|shallow\s+|surrounding\s+)*(?:subretinal\s+)?(?:fluid|srf)\s+(?:around|surrounding|about)\s+(?:it|this|that)\b/gi, ' with subretinal fluid');
     // the tear film, and the front of the eye
-    t = t.replace(/\btears?\s+(?:are|is|were|look|looks|appear|appears)\b[^.,;\n]*/gi, ' ').replace(/\b(?:tearing|teary)\b[^.,;\n]*/gi, ' ')
+    t = t.replace(/\btears?\s+(?:are|is|were|look|looks|appear|appears)\b(?!\s+(?:(?:now|well|already|still|not|also|fully|both|all)\s+)*(?:lasered|treated|sealed|surrounded|at\b|located|open|untreated|unsealed))[^.,;\n]*/gi, ' ').replace(/\b(?:tearing|teary)\b[^.,;\n]*/gi, ' ')
          .replace(/\b(?:sub)?conjunctival\s+\w+[^.,;\n]*/gi, ' ').replace(/\bhyphema\b[^.,;\n]*/gi, ' ');
+    // "worse on the left" after both eyes compares them, and "inferior retina is attached" is not where the detachment is
+    if (/\bboth eyes\b/i.test(t)) t = t.replace(/\bworse\s+(?:in|on)\s+(?:the\s+)?(right|left)(?:\s+eye)?\b(?!\s+than)/gi, function (m, e) { return 'worse' + e.toLowerCase(); });
+    t = t.replace(/[\s,]*\b(?:and\s+|but\s+)?(?:the\s+)?(?:superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|upper|lower)\s+(?:retina|periphery|half|quadrant)\s+(?:is|was|looks|appears|remains?|stays?)\s+(?:still\s+)?(?:attached|flat|spared|uninvolved)\b/gi, ' ');
     // "otherwise flat", "left eye is fine", "retina looks attached under it": a normal remark, cut without taking the rest of the sentence
     var OKW = '(?:fine|normal|unremarkable|healthy|clear|ok|okay|good|flat|attached|quiet|intact|wnl|within normal limits|negative)';
     t = t.replace(new RegExp('[\\s,]*(?:and\\s+)?\\b(?:otherwise|the rest(?: of (?:the )?(?:retina|fundus|periphery|exam))?|everything else|elsewhere)\\b(?:\\s+(?:it\'?s|it is|the retina is|the periphery is|is|looks|appears))?\\s+(?:still\\s+)?' + OKW + '\\b(?:\\s+(?:and\\s+)?(?:' + OKW + '|360|throughout|everywhere))*', 'gi'), ' ')
@@ -238,6 +271,7 @@
     function add(t, target) { String(t).toLowerCase().split(/[^a-z']+/).forEach(function (w) { if (!w) return; if (target && w.length >= 5 && !KNOWN[w]) TARGETS.push(w); KNOWN[w] = 1; }); }
     Object.keys(CH.lesions || {}).forEach(function (k) { var L = CH.lesions[k]; (L.say || []).concat(L.sayCtx || [], [L.label || '']).forEach(function (x) { add(x, true); }); });
     add("oclock o'clock superior inferior nasal temporal superotemporal superonasal inferotemporal inferonasal macula periphery equator arcade posterior anterior quadrant subretinal vitreous retinal detachment degeneration horseshoe operculated atrophic lattice hemorrhage", true);
+    add('staphyloma staphylomas lacquer crack cracks roth spots cmv viral toxoplasma herpetic retinitis chorioretinitis choroiditis vasculitis vitritis snowball snowballs snowbank snowbanks snowbanking retinoblastoma sclopetaria commotio retinae angioid streak streaks rupture papilledema optic pit myopic');
     add('right left both eyes other fellow there their these those which where with without from through until about around between within inside outside along across actually sorry wait scratch another same also then that this have has had were was been being small large tiny shallow flat fresh chronic single multiple several scattered three four five seven eight nine eleven twelve thirty about approximately roughly just near next beside above below upper lower half full fill percent degrees measuring size sized disc discs diameter diameters millimeter millimeters millimetre millimetres micron microns clock hour hours lasered treated sealed laser normal clear quiet attached detached involving sparing threatening looks seen noted view exam dilated lettuce tare tier whole write side fundus retina nerve optic fovea central centrally peripheral possible probable questionable suspected history previous previously prior status post peel repair closed resolved removed absorbed negative positive sign signs fluid blood heme vessel vessels bridging traction rolled edge edges margin border flap base apex macular pole stop listening insert into note patient undo delete remove make move change extend bigger smaller larger more less than worse better greater macroaneurysm macroaneurysms exudative tractional rhegmatogenous serous hemorrhagic haemorrhagic pigmentary neovascular proliferative diabetic hypertensive vascular occlusion ischemic ischaemic atrophy dystrophy degenerative inflammatory vitritis retinitis choroiditis uveitis papilledema glaucoma cataract pseudophakic phakic aphakic cornea lens iris pupil sclera scleral choroid choroidal hyaloid subhyaloid intraretinal preretinal epiretinal vitrectomy retinopexy cryotherapy photocoagulation panretinal injection membrane membranes');
   }
   function spell(w) {
@@ -332,12 +366,12 @@
          .replace(/\s+,/g, ',').replace(/^[\s,:-]+/, '').replace(/\s{2,}/g, ' ').trim();
     return c;
   }
-  root.CH = root.CH || {}; root.CH.heard = { tidy: tidy, lesionRe: lesionRe, hasLesion: hasLesion };
+  root.CH = root.CH || {}; root.CH.heard = { slips: slips, takeBack: takeBack, tidy: tidy, lesionRe: lesionRe, hasLesion: hasLesion };
   // Typed text, tidied and cut into one call-out per line for the grammar. If the tidy step leaves something the
   // grammar does not know, the text goes through as typed.
   root.CH.typed = function (text) {
     var t = String(text || '');
-    try { var c = tidy(t); if (c && !/\b(?:copyto_|swapto_|cleareye_|anotherone)/.test(c)) t = c; } catch (e) {}
+    try { var c0 = tidy(t), c = c0.replace(/(\d(?:\s*o'clock)?)\s*[.;]\s*anotherone(?:_[a-z]+)?\s+(?:at\s+)?(?=\d)/gi, '$1 and '); if (c !== c0) c = tidy(c); if (c && !/\b(?:copyto_|swapto_|cleareye_|anotherone)/.test(c)) t = c; } catch (e) {}
     return t.split(/[.;\n]+(?=\s|$)|\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
   };
 

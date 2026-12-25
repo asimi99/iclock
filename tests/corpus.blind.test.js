@@ -1,4 +1,4 @@
-/* Blind corpus: everyday vitreoretinal / injection clinic speech as Chrome's recogniser
+/* Blind corpus: everyday vitreoretinal / injection clinic speech as Chrome's recognizer
  * hands it over (no punctuation, "oclock" / "o clock", "disk", number words and digits
  * mixed, fillers, restarts, run-ons), and what a clinician expects to see charted.
  *
@@ -277,13 +277,13 @@ test('R38 hemorrhage measured from the fovea', () => {
   assert.equal(f.loc.ref.landmark, 'fovea'); assert.equal(f.loc.ref.dist, 2); assert.equal(f.loc.ref.dir, 12);
 });
 
-test('R39 recogniser spells disc "disk"', () => {
+test('R39 recognizer spells disc "disk"', () => {
   const r = run('flame hemorrhage on the disk', C('OD', 'fundus'));
   const f = one(r, 'flame');
   assert.ok(f.loc.zone === 'disc' || f.loc.at === 'disc', 'at the disc: ' + brief(r));
 });
 
-test('R40 recogniser splits "o clock"', () => {
+test('R40 recognizer splits "o clock"', () => {
   assert.equal(one(run('horseshoe tear at 2 o clock', C('OD', 'fundus')), 'horseshoe_tear').loc.clock, 2);
 });
 
@@ -318,7 +318,7 @@ test('R46 macular edema left eye', () => {
   assert.equal(one(run('macular edema left eye'), 'macular_edema').eye, 'OS');
 });
 
-test('R47 fillers from the recogniser', () => {
+test('R47 fillers from the recognizer', () => {
   assert.equal(one(run('um horseshoe tear at uh two oclock', C('OD', 'fundus')), 'horseshoe_tear').loc.clock, 2);
 });
 
@@ -683,12 +683,16 @@ test('H06 no known drug allergies', () => {
   assert.ok(field(run('no known drug allergies'), 'history.allergies'), 'allergies charted');
 });
 
-test('H07 on blood thinners', () => {
-  assert.equal(val(run('on blood thinners apixaban'), 'history.systemic.anticoag'), 'yes');
+test('H07 blood thinners are no longer a history tick and chart nothing', () => {
+  const r = run('on blood thinners apixaban');
+  assert.equal(CH.fields['history.systemic.anticoag'], undefined);
+  assert.equal(fields(r).length + findings(r).length, 0, brief(r));
 });
 
-test('H08 family history of glaucoma', () => {
-  assert.equal(val(run('family history of glaucoma in her mother'), 'history.familyHx.glaucoma'), 'yes');
+test('H08 family history of glaucoma goes in the family history box', () => {
+  const r = run('family history of glaucoma in her mother');
+  assert.equal(val(r, 'history.family'), 'glaucoma in her mother');
+  assert.equal(findings(r).length, 0, brief(r));
 });
 
 test('H09 assessment, plan and follow-up across five pauses', () => {

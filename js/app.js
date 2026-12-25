@@ -165,18 +165,13 @@
     const h = section('sec-history', 'History');
     h.appendChild(el('div', { class: 'stack' }, field('history.cc', null, { rows: 1 }), el('div', { class: 'two' }, field('history.hpi'), field('history.ocular')), el('div', { class: 'two' }, field('history.meds', null, { rows: 1 }), field('history.allergies', null, { rows: 1 }))));
     const yn = el('div', { class: 'yn' });
-    ['dm', 'htn', 'cardiac', 'thyroid', 'autoimmune', 'anticoag'].forEach(k => yn.appendChild(triState('history.systemic.' + k)));
+    ['dm', 'htn'].forEach(k => yn.appendChild(triState('history.systemic.' + k)));
     h.appendChild(yn);
     h.appendChild(el('div', { class: 'stack' }, field('history.systemic.other', null, { rows: 1 })));
-    const fam = el('div', { class: 'yn' });
-    fam.appendChild(el('span', { class: 'yn-item' }, el('h3', { text: 'In the family' })));
-    ['glaucoma', 'rd', 'amd', 'blindness'].forEach(k => fam.appendChild(triState('history.familyHx.' + k)));
-    h.appendChild(fam);
     v.appendChild(h);
 
     const p = section('sec-plan', 'Assessment and plan', 'Say “assessment” or “plan” and keep talking; say an eye or a section name to go back to charting.');
     p.appendChild(el('div', { class: 'stack' }, el('div', { class: 'two' }, field('assessment', null, { rows: 3 }), field('plan', null, { rows: 3 })), field('followUp', 'Follow-up', { rows: 1 })));
-    p.appendChild(el('div', { id: 'booking' }));
     v.appendChild(p);
   }
 
@@ -214,11 +209,13 @@
       const eye = ol.dataset.eye, chart = ol.dataset.chart;
       const fs = findingsFor(rec, eye, chart);
       ol.innerHTML = '';
-      if (!fs.length) { ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn.' })); return; }
+      const un = (rec.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
+      if (!fs.length) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn.' }));
       fs.forEach((f, i) => {
         const g = geo.resolve(f, store.pupilRadius(eye));
         const flags = el('div', { class: 'flags' });
         if (!g.placed) flags.appendChild(el('span', { class: 'flag', text: 'not drawn: say where, e.g. “at 2 o’clock”' }));
+        if (CH.summary.drawnAs(f)) flags.appendChild(el('span', { class: 'flag', text: CH.summary.drawnAs(f) }));
         (g.assumed || []).forEach(a => { if (FLAG[a]) flags.appendChild(el('span', { class: 'flag', text: FLAG[a] })); });
         if (HOW[f.how]) flags.appendChild(el('span', { class: 'flag src', text: HOW[f.how] }));
         const sel = el('select', { class: 'plain', 'aria-label': 'Status', onchange: e => store.setStatus(f.id, e.target.value), onclick: e => e.stopPropagation() });
@@ -230,6 +227,9 @@
           el('div', { class: 'acts' }, sel, el('button', { type: 'button', text: 'Remove', onclick: e => { e.stopPropagation(); store.removeFinding(f.id); } })));
         ol.appendChild(li);
       });
+      un.forEach(x => ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }),
+        el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: 'not drawn, written in the note' }))),
+        el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', onclick: () => store.removeUndrawn(x) })))));
     });
   }
 
@@ -266,8 +266,10 @@
     if (r.kind === 'finding') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), r.label + (r.placed === false ? ' (not drawn yet: say where)' : ''));
     if (r.kind === 'field') return el('span', { class: 'chip' + eyeCls }, r.eye ? el('b', { text: r.eye + ' ' }) : null, r.label);
     if (r.kind === 'update') return el('span', { class: 'chip', text: r.label });
+    if (r.kind === 'undrawn') return el('span', { class: 'chip' + eyeCls }, el('b', { text: r.eye + ' ' }), r.label.replace(' (not drawn)', ': not drawn, written in the note'));
     if (r.kind === 'context') return el('span', { class: 'chip ctx', text: r.label });
     if (r.kind === 'command') return el('span', { class: 'chip cmd', text: r.label });
+    if (r.why === 'held') return el('span', { class: 'chip miss', text: 'not drawn, not a definite finding of today: ' + r.label });
     if (r.why === 'eye') return el('span', { class: 'chip miss', text: 'not charted: say which eye first' });
     return el('span', { class: 'chip miss', text: 'not charted: ' + r.label });
   }
@@ -282,7 +284,7 @@
       if (en.macros && en.macros.length) li.appendChild(el('span', { class: 'via', text: 'your shorthand: ' + en.macros.join(', ') }));
       const chips = el('div', { class: 'chips' });
       const only = en.results.length === 1 && en.results[0].kind === 'unparsed';
-      if (only) chips.appendChild(el('span', { class: 'chip miss', text: en.results[0].why === 'eye' ? 'nothing charted: say which eye first' : 'nothing charted' }));
+      if (only) chips.appendChild(el('span', { class: 'chip miss', text: en.results[0].why === 'eye' ? 'nothing charted: say which eye first' : en.results[0].why === 'held' ? 'not drawn: only suspected, or not a finding of today' : 'nothing charted' }));
       else en.results.forEach(r => chips.appendChild(chipFor(r)));
       li.appendChild(chips);
       ol.appendChild(li);
@@ -318,17 +320,6 @@
     $('#stats').textContent = st.items ? st.items + ' entries charted by voice this visit' : '';
   }
 
-  function renderBooking() {
-    const box = $('#booking');
-    box.innerHTML = '';
-    const b = S.booking(state.record, new Date());
-    if (!b) { box.appendChild(el('div', { class: 'book empty', text: 'Say “see you in 8 weeks” and the booking request for the front desk appears here.' })); return; }
-    box.appendChild(el('div', { class: 'book' },
-      el('div', null, el('h3', { text: 'For the front desk' }), el('div', { class: 'when', text: 'Week of ' + S.fmtDate(b.weekOf) })),
-      el('div', { class: 'why', text: b.line }),
-      el('button', { type: 'button', text: 'Copy request', onclick: () => copyText((state.record.patient.name ? state.record.patient.name + ' — ' : '') + b.line) })));
-  }
-
   function renderInjections() {
     const box = $('#injLog');
     box.innerHTML = '';
@@ -358,7 +349,6 @@
     syncInputs(!!change.entry);
     renderNow();
     renderHeader();
-    renderBooking();
     renderInjections();
     if (change.log || change.replaced) renderLog();
     if (!$('#view-note').hidden) renderNote();
@@ -457,13 +447,22 @@
     return entry;
   }
 
+  /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
+  function hearAll(text, source) {
+    const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
+    const eye = state.ctx.eye;
+    plan.parts.forEach(p => hear(p, source));
+    if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
+    return plan;
+  }
+
   function micUI(s) {
     const btn = $('#micBtn'), label = $('#micLabel'), note = $('#engineNote');
     const st = state.settings;
     if (!CH.speech.supported) {
       btn.classList.add('off'); btn.disabled = true; label.textContent = 'No speech recognition here';
       note.innerHTML = ''; note.className = 'fine engine cloud';
-      note.textContent = 'This browser cannot recognise speech. Open EyeClock in Chrome to dictate. Typing call-outs and the demo exam work everywhere.';
+      note.textContent = 'This browser cannot recognize speech. Open EyeClock in Chrome to dictate. Typing call-outs and the demo exam work everywhere.';
       $('#interim').dataset.idle = 'Type a call-out below, or play the demo exam.';
       return;
     }
@@ -488,7 +487,7 @@
   function setupVoice() {
     recog = CH.speech.create({
       onInterim: t => { $('#interim').textContent = t; },
-      onFinal: t => { $('#interim').textContent = ''; hear(t, 'voice'); },
+      onFinal: (t, alts) => { $('#interim').textContent = ''; hearAll(CH.hearing.pick(alts, { ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' }) || t, 'voice'); },
       onState: micUI,
     });
     micUI(null);
@@ -518,8 +517,7 @@
       e.preventDefault();
       const box = $('#typeBox');
       if (!box.value.trim()) return;
-      const parts = CH.typed(box.value);
-      parts.forEach(p => hear(p, 'typed'));
+      const parts = hearAll(box.value, 'typed').parts;
       box.value = '';
       const hint = $('#typeHint');
       if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '. What it charted is listed below.';
@@ -529,8 +527,7 @@
       // a sentence is finished when its period or semicolon is followed by a space, or by a new line ("0.3" is not an end)
       const box = $('#typeBox'), m = box.value.match(/^([\s\S]*(?:[.;]\s|\n))([^\n]*)$/);
       if (!m || !m[1].replace(/[.;\s]/g, '')) return;
-      const parts = CH.typed(m[1]); if (!parts.length) return;
-      parts.forEach(p => hear(p, 'typed'));
+      hearAll(m[1], 'typed');
       box.value = m[2].replace(/^\s+/, '');
       const hint = $('#typeHint'); if (hint) hint.textContent = 'Charted as you typed. Keep going, or press Enter for the last one';
     });
@@ -711,7 +708,7 @@
     };
     drawCorr();
     v.appendChild(el('div', { class: 'cols' }, list,
-      el('div', null, el('h3', { text: 'Words the recogniser gets wrong' }), el('p', { class: 'fine', text: 'When it writes the left side, read it as the right side. Add your own as you find them.' }),
+      el('div', null, el('h3', { text: 'Words the recognizer gets wrong' }), el('p', { class: 'fine', text: 'When it writes the left side, read it as the right side. Add your own as you find them.' }),
         el('div', { style: 'margin:8px 0' }, el('button', { type: 'button', text: 'Add a correction', onclick: () => { prof.corrections.unshift({ heard: '', meant: '' }); save(); drawCorr(); } })), corr)));
   }
 
@@ -720,7 +717,7 @@
   function buildGuide() {
     const v = $('#view-guide');
     if (v.childNodes.length) return;
-    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Call findings out the way you would to a scribe: the eye, the finding, where it is, how big it is. Order does not matter much, and anything that is not a call-out is ignored, so you can keep talking to the patient.' }))));
+    v.appendChild(el('div', { class: 'view-head' }, el('div', null, el('h2', { text: 'What to say' }), el('p', { class: 'lede', text: 'Call findings out the way you would to a scribe: the eye, the finding, where it is, how big it is. Order does not matter much, and anything that is not a call-out is ignored, so you can keep talking to the patient.' })), el('div', { class: 'btns' }, el('a', { class: 'btn', href: 'findings.pdf', target: '_blank', rel: 'noopener', text: 'Findings list (PDF)' }))));
     const card = (title, rows, extra) => {
       const c = el('div', { class: 'gcard' }, el('h3', { text: title }));
       if (rows) { const g = el('div', { class: 'say' }); rows.forEach(r => { g.appendChild(el('q', { text: r[0] })); g.appendChild(el('span', { text: r[1] })); }); c.appendChild(g); }
@@ -767,11 +764,11 @@
       ['OCT right eye dry, left eye persistent subretinal fluid', 'what you read off the scan'],
       ['central subfield thickness 310 right 268 left', ''],
       ['procedure laser retinopexy right eye 180 spots', 'procedure note'],
-      ['see you in 12 weeks', 'becomes the booking request for the front desk'],
+      ['see you in 12 weeks', 'follow-up'],
     ]));
     g.appendChild(card('History, assessment and plan', [
       ['chief complaint flashes and floaters for three days', ''],
-      ['no diabetes · history of hypertension · on blood thinners', 'ticks the history'],
+      ['no diabetes · history of hypertension', 'ticks the history'],
       ['assessment …', 'keeps writing until you name an eye, a section or another heading'],
       ['plan …', 'same'],
     ]));

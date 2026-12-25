@@ -1,7 +1,7 @@
 /* EyeClock — each doctor's own shorthand.
  *
  * Two personal layers sit in front of the grammar:
- *   corrections — fix what the recogniser mishears ("lettuce" → "lattice")
+ *   corrections — fix what the recognizer mishears ("lettuce" → "lattice")
  *   macros      — a phrase the doctor already says to the patient expands into
  *                 a set of call-outs ("your left eye looks good" → a normal
  *                 fundus exam for the left eye)
@@ -37,7 +37,7 @@
   M.starters = function () {
     return {
       macros: [
-        { id: 'm1', name: 'Otherwise healthy', enabled: true, triggers: ['otherwise healthy', 'no other health problems'], expansion: 'no diabetes. no hypertension. no heart disease. other medical conditions none.' },
+        { id: 'm1', name: 'Otherwise healthy', enabled: true, triggers: ['otherwise healthy', 'no other health problems'], expansion: 'no diabetes. no hypertension. other medical conditions none.' },
         { id: 'm2', name: 'Eye looks good', enabled: true, triggers: ['{eye} looks good', '{eye} looks healthy', '{eye} looks great', '{eye} is healthy'], expansion: '{eye}. fundus. vitreous clear. disc pink and sharp. macula flat. vessels normal. periphery flat 360 no holes or tears.' },
         { id: 'm3', name: 'Front of the eye normal', enabled: true, triggers: ['front of the eye looks good', 'front of the eye is normal', 'anterior segment normal', 'anterior segment unremarkable'], expansion: 'anterior segment. lids normal. conjunctiva white and quiet. cornea clear. anterior chamber deep and quiet. iris flat. lens clear.' },
         { id: 'm4', name: 'Standard injection', enabled: true, triggers: ['standard injection', 'usual injection', 'injection as usual'], expansion: 'injection site inferotemporal 3.5 mm from the limbus. injection note povidone iodine prep, lid speculum, 30 gauge needle, no complications, optic nerve perfused.' },

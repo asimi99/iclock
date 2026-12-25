@@ -4,8 +4,7 @@ A voice charting prototype for ophthalmology. The doctor calls out findings at t
 indirect ophthalmoscope or slit lamp ("right eye, horseshoe tear at 11 o'clock,
 anterior to the equator, half a disc diameter") and EyeClock draws them on the
 fundus and anterior-segment charts in the standard colour code, fills the exam
-fields, and writes the note and the booking
-request for the front desk.
+fields, and writes the note.
 
 **Live site: https://asimi99.github.io/iclock/**
 
@@ -60,7 +59,7 @@ In the meeting
    - "your left eye looks good" (his own shorthand: charts a normal left fundus)
    - "assessment ... plan ... see you in one week"
 3. Show **My shorthand**: every doctor keeps their own phrases, and corrections for
-   words the recogniser gets wrong.
+   words the recognizer gets wrong.
 4. Show **What to say** for the call-out pattern.
 5. If the microphone misbehaves, type the same call-outs in the box under the
    log, or press **Play demo exam**: it types and charts a scripted exam on its own.
@@ -89,8 +88,7 @@ Things to say out loud while demoing
 - Follow-up visits carry the last drawing forward (shown faintly underneath), and
   "the tear is sealed" updates what is already drawn.
 - Outputs: the note to paste into the chart, a printable record sheet with both
-  drawings (print to PDF to attach), PNG images of the drawings,
-  and the booking request for the front desk.
+  drawings (print to PDF to attach), and PNG images of the drawings.
 
 ## How it works
 
@@ -103,7 +101,7 @@ Plain static web app, no build step and no dependencies.
 | `js/fundus.js`, `js/anterior.js` | The two chart renderers (SVG) |
 | `js/macros.js` | Personal shorthand and mis-hearing corrections |
 | `js/store.js` | The record, undo, and applying actions |
-| `js/summary.js` | Note and booking request |
+| `js/summary.js` | The note |
 | `js/speech.js` | Chrome speech recognition, tones and read-back |
 | `js/app.js`, `index.html`, `css/app.css` | The screen |
 
@@ -115,7 +113,7 @@ saw the grammar code.
 ## Privacy
 
 This is not approved for real patient information. Chrome's default speech
-recognition sends audio to Google's speech service; Chrome can instead recognise
+recognition sends audio to Google's speech service; Chrome can instead recognize
 speech on the device for some languages (the app offers to install it under Voice
 settings when available). The record is kept only in this browser's local storage.
 Before any real patient use in Manitoba, the facility (the trustee under PHIA) must

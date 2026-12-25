@@ -68,18 +68,18 @@
 
   CH.colourCode = {
     fundus: [
-      { ink: 'red', means: 'Attached retina, arterioles, retinal haemorrhage, new vessels, the open centre of a break' },
+      { ink: 'red', means: 'Attached retina, arterioles, retinal hemorrhage, new vessels, the open centre of a break' },
       { ink: 'blue', means: 'Detached retina, veins, outline of breaks, lattice (hatched), retinoschisis' },
-      { ink: 'green', means: 'Opacities in the media: vitreous haemorrhage, PVD, floaters, asteroid' },
-      { ink: 'brown', means: 'Choroidal pigment and lesions: naevus, melanoma' },
-      { ink: 'yellow', means: 'Exudate, drusen, oedema, cotton-wool spots' },
+      { ink: 'green', means: 'Opacities in the media: vitreous hemorrhage, PVD, floaters, asteroid' },
+      { ink: 'brown', means: 'Choroidal pigment and lesions: nevus, melanoma' },
+      { ink: 'yellow', means: 'Exudate, drusen, edema, cotton-wool spots' },
       { ink: 'black', means: 'Retinal pigment: laser and cryo scars, demarcation lines, CHRPE' },
     ],
     anterior: [
       { ink: 'black', means: 'Scars, foreign bodies, sutures, lacerations' },
-      { ink: 'blue', means: 'Oedema, Descemet folds' },
-      { ink: 'brown', means: 'Pigment: iris, naevus, pigmented KP, rust ring' },
-      { ink: 'red', means: 'Blood and vessels: hyphaema, pannus, injection, subconjunctival haemorrhage' },
+      { ink: 'blue', means: 'Edema, Descemet folds' },
+      { ink: 'brown', means: 'Pigment: iris, nevus, pigmented KP, rust ring' },
+      { ink: 'red', means: 'Blood and vessels: hyphema, pannus, injection, subconjunctival hemorrhage' },
       { ink: 'yellow', means: 'Infiltrate, hypopyon, keratic precipitates, pinguecula' },
       { ink: 'green', means: 'Fluorescein staining (epithelial defect, dendrite); lens opacity' },
     ],
@@ -167,15 +167,16 @@
    *        global — affects the whole eye; drawn at a conventional place unless a location is given
    *        level  — a fluid level in the anterior chamber, height in mm from 6 o'clock
    * say:     phrases that always mean this lesion
+   * called:  the name used in words when a less exact one was said ("tear" is drawn as a horseshoe, and stays a retinal tear in the note)
    * sayCtx:  ambiguous phrases that mean this lesion only when the current section is this chart
    * zone/at/clock/size: defaults used when not said (and reported in finding.assumed) */
   const L = (CH.lesions = {});
   const add = (id, def) => { L[id] = Object.assign({ id }, def); };
 
   // Fundus — breaks
-  add('horseshoe_tear', { chart: 'fundus', cat: 'break', label: 'Horseshoe tear', abbr: 'HST', geom: 'point', glyph: 'horseshoe', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 1, unit: 'DD' }, say: ['horseshoe retinal tear', 'horseshoe tear', 'horse shoe tear', 'flap tear', 'u shaped tear', 'retinal tear', 'hst'], sayCtx: ['tear'] });
+  add('horseshoe_tear', { chart: 'fundus', cat: 'break', label: 'Horseshoe tear', abbr: 'HST', geom: 'point', glyph: 'horseshoe', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 1, unit: 'DD' }, called: { tear: 'Retinal tear', 'retinal tear': 'Retinal tear' }, say: ['horseshoe retinal tear', 'horseshoe tear', 'horse shoe tear', 'flap tear', 'u shaped tear', 'retinal tear', 'hst'], sayCtx: ['tear'] });
   add('operculated_hole', { chart: 'fundus', cat: 'break', label: 'Operculated hole', geom: 'point', glyph: 'operculated', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 0.5, unit: 'DD' }, say: ['operculated retinal hole', 'operculated hole', 'operculated tear', 'operculated break', 'hole with operculum', 'hole with an operculum'] });
-  add('atrophic_hole', { chart: 'fundus', cat: 'break', label: 'Atrophic hole', geom: 'point', glyph: 'hole', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 0.4, unit: 'DD' }, say: ['atrophic retinal hole', 'atrophic hole', 'round hole', 'retinal hole', 'retinal break'], sayCtx: ['hole', 'break'] });
+  add('atrophic_hole', { chart: 'fundus', cat: 'break', label: 'Atrophic hole', geom: 'point', glyph: 'hole', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 0.4, unit: 'DD' }, called: { hole: 'Retinal hole', 'retinal hole': 'Retinal hole', 'round hole': 'Round hole', break: 'Retinal break', 'retinal break': 'Retinal break' }, say: ['atrophic retinal hole', 'atrophic hole', 'round hole', 'retinal hole', 'retinal break'], sayCtx: ['hole', 'break'] });
   add('giant_tear', { chart: 'fundus', cat: 'break', label: 'Giant retinal tear', abbr: 'GRT', geom: 'arc', glyph: 'tear_arc', ink: { fill: 'red', stroke: 'blue' }, zone: 'ant_equator', size: { w: 3, unit: 'ch' }, say: ['giant retinal tear', 'giant tear', 'grt'] });
   add('dialysis', { chart: 'fundus', cat: 'break', label: 'Retinal dialysis', geom: 'arc', glyph: 'tear_arc', ink: { fill: 'red', stroke: 'blue' }, zone: 'ora', size: { w: 1.5, unit: 'ch' }, say: ['retinal dialysis', 'dialysis'] });
 
@@ -194,11 +195,11 @@
   add('demarcation_line', { chart: 'fundus', cat: 'scar', label: 'Demarcation line', geom: 'arc', glyph: 'line_arc', ink: { stroke: 'black' }, zone: 'equator', size: { w: 2, unit: 'ch' }, say: ['pigment demarcation line', 'pigmented demarcation line', 'demarcation line', 'high water mark'] });
 
   // Fundus — haemorrhage, exudate, vascular
-  add('dot_blot', { chart: 'fundus', cat: 'hemorrhage', label: 'Dot-blot haemorrhage', abbr: 'DBH', geom: 'point', glyph: 'blots', ink: { fill: 'red' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, say: ['dot and blot hemorrhages', 'dot and blot hemorrhage', 'dot blot hemorrhages', 'dot blot hemorrhage', 'blot hemorrhages', 'blot hemorrhage', 'intraretinal hemorrhages', 'intraretinal hemorrhage', 'retinal hemorrhages', 'retinal hemorrhage', 'dbh'], sayCtx: ['hemorrhages', 'hemorrhage', 'heme'] });
-  add('flame', { chart: 'fundus', cat: 'hemorrhage', label: 'Flame haemorrhage', geom: 'point', glyph: 'flame', ink: { fill: 'red' }, zone: 'arcades', size: { w: 1, unit: 'DD' }, say: ['flame shaped hemorrhages', 'flame shaped hemorrhage', 'flame hemorrhages', 'flame hemorrhage', 'splinter hemorrhage', 'disc hemorrhage', 'drance hemorrhage'] });
-  add('preretinal_heme', { chart: 'fundus', cat: 'hemorrhage', label: 'Preretinal haemorrhage', geom: 'point', glyph: 'boat', ink: { fill: 'red' }, zone: 'arcades', size: { w: 2, unit: 'DD' }, say: ['preretinal hemorrhage', 'pre retinal hemorrhage', 'subhyaloid hemorrhage', 'sub hyaloid hemorrhage', 'boat shaped hemorrhage'] });
-  add('subretinal_heme', { chart: 'fundus', cat: 'hemorrhage', label: 'Subretinal haemorrhage', geom: 'point', glyph: 'blob', ink: { fill: 'red', stroke: 'red' }, zone: 'posterior_pole', size: { w: 2, unit: 'DD' }, say: ['subretinal hemorrhage', 'sub retinal hemorrhage', 'submacular hemorrhage'] });
-  add('vitreous_heme', { chart: 'fundus', cat: 'vitreous', label: 'Vitreous haemorrhage', abbr: 'VH', geom: 'global', glyph: 'haze', ink: { fill: 'green' }, clock: 6, zone: 'mid_periphery', size: { w: 4, unit: 'DD' }, say: ['vitreous hemorrhage', 'vitreous heme', 'vit heme', 'vh'] });
+  add('dot_blot', { chart: 'fundus', cat: 'hemorrhage', label: 'Dot-blot hemorrhage', abbr: 'DBH', geom: 'point', glyph: 'blots', ink: { fill: 'red' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, called: { hemorrhage: 'Retinal hemorrhage', heme: 'Retinal hemorrhage', 'retinal hemorrhage': 'Retinal hemorrhage', 'intraretinal hemorrhage': 'Intraretinal hemorrhage' }, say: ['dot and blot hemorrhages', 'dot and blot hemorrhage', 'dot blot hemorrhages', 'dot blot hemorrhage', 'blot hemorrhages', 'blot hemorrhage', 'intraretinal hemorrhages', 'intraretinal hemorrhage', 'retinal hemorrhages', 'retinal hemorrhage', 'dbh'], sayCtx: ['hemorrhages', 'hemorrhage', 'heme'] });
+  add('flame', { chart: 'fundus', cat: 'hemorrhage', label: 'Flame hemorrhage', geom: 'point', glyph: 'flame', ink: { fill: 'red' }, zone: 'arcades', size: { w: 1, unit: 'DD' }, called: { 'disc hemorrhage': 'Disc hemorrhage', 'drance hemorrhage': 'Disc hemorrhage' }, say: ['flame shaped hemorrhages', 'flame shaped hemorrhage', 'flame hemorrhages', 'flame hemorrhage', 'splinter hemorrhage', 'disc hemorrhage', 'drance hemorrhage'] });
+  add('preretinal_heme', { chart: 'fundus', cat: 'hemorrhage', label: 'Preretinal hemorrhage', geom: 'point', glyph: 'boat', ink: { fill: 'red' }, zone: 'arcades', size: { w: 2, unit: 'DD' }, say: ['preretinal hemorrhage', 'pre retinal hemorrhage', 'subhyaloid hemorrhage', 'sub hyaloid hemorrhage', 'boat shaped hemorrhage'] });
+  add('subretinal_heme', { chart: 'fundus', cat: 'hemorrhage', label: 'Subretinal hemorrhage', geom: 'point', glyph: 'blob', ink: { fill: 'red', stroke: 'red' }, zone: 'posterior_pole', size: { w: 2, unit: 'DD' }, say: ['subretinal hemorrhage', 'sub retinal hemorrhage', 'submacular hemorrhage'] });
+  add('vitreous_heme', { chart: 'fundus', cat: 'vitreous', label: 'Vitreous hemorrhage', abbr: 'VH', geom: 'global', glyph: 'haze', ink: { fill: 'green' }, clock: 6, zone: 'mid_periphery', size: { w: 4, unit: 'DD' }, say: ['vitreous hemorrhage', 'vitreous heme', 'vit heme', 'vh'] });
   add('microaneurysms', { chart: 'fundus', cat: 'vascular', label: 'Microaneurysms', abbr: 'MA', geom: 'point', glyph: 'dots', ink: { fill: 'red' }, zone: 'posterior_pole', size: { w: 1.5, unit: 'DD' }, say: ['microaneurysms', 'microaneurysm', 'micro aneurysms', 'mas'] });
   add('exudates', { chart: 'fundus', cat: 'exudate', label: 'Hard exudates', geom: 'point', glyph: 'dots', ink: { fill: 'yellow' }, zone: 'posterior_pole', size: { w: 1.5, unit: 'DD' }, say: ['circinate exudates', 'hard exudates', 'hard exudate', 'lipid exudates', 'exudates', 'exudate', 'lipid'] });
   add('cws', { chart: 'fundus', cat: 'exudate', label: 'Cotton-wool spot', abbr: 'CWS', geom: 'point', glyph: 'fluffy', ink: { fill: 'yellow' }, zone: 'arcades', size: { w: 0.6, unit: 'DD' }, say: ['cotton wool spots', 'cotton wool spot', 'cottonwool spots', 'cottonwool spot', 'soft exudates', 'cws'] });
@@ -213,14 +214,14 @@
   add('cr_scar', { chart: 'fundus', cat: 'scar', label: 'Chorioretinal scar', geom: 'point', glyph: 'scar', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, say: ['chorioretinal scars', 'chorioretinal scar', 'chorioretinal atrophy', 'cr scar', 'pigmented scar'], sayCtx: ['scar', 'scars'] });
   add('pigment', { chart: 'fundus', cat: 'scar', label: 'Pigment clumping', geom: 'point', glyph: 'stipple', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, say: ['pigment clumping', 'pigment clumps', 'pigment clump', 'bone spicules', 'bone spicule pigmentation', 'rpe hyperplasia', 'pigmentary changes', 'pigmentation'] });
   add('chrpe', { chart: 'fundus', cat: 'tumour', label: 'CHRPE', geom: 'point', glyph: 'solid', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1.5, unit: 'DD' }, say: ['congenital hypertrophy of the retinal pigment epithelium', 'congenital hypertrophy of the rpe', 'bear tracks', 'chrpe'] });
-  add('nevus', { chart: 'fundus', cat: 'tumour', label: 'Choroidal naevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'mid_periphery', size: { w: 1.5, unit: 'DD' }, say: ['choroidal nevus', 'choroidal naevus'], sayCtx: ['nevus', 'naevus'] });
-  add('melanoma', { chart: 'fundus', cat: 'tumour', label: 'Choroidal mass', geom: 'point', glyph: 'mass', ink: { fill: 'brown', stroke: 'brown' }, zone: 'mid_periphery', size: { w: 4, unit: 'DD' }, say: ['choroidal melanoma', 'choroidal mass', 'choroidal tumor', 'choroidal tumour', 'pigmented choroidal lesion'], sayCtx: ['melanoma', 'mass', 'tumor', 'tumour'] });
+  add('nevus', { chart: 'fundus', cat: 'tumour', label: 'Choroidal nevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'mid_periphery', size: { w: 1.5, unit: 'DD' }, say: ['choroidal nevus', 'choroidal naevus'], sayCtx: ['nevus', 'naevus'] });
+  add('melanoma', { chart: 'fundus', cat: 'tumour', label: 'Choroidal mass', geom: 'point', glyph: 'mass', ink: { fill: 'brown', stroke: 'brown' }, zone: 'mid_periphery', size: { w: 4, unit: 'DD' }, called: { melanoma: 'Choroidal melanoma', 'choroidal melanoma': 'Choroidal melanoma' }, say: ['choroidal melanoma', 'choroidal mass', 'choroidal tumor', 'choroidal tumour', 'pigmented choroidal lesion'], sayCtx: ['melanoma', 'mass', 'tumor', 'tumour'] });
 
   // Fundus — macula and vitreous
   add('erm', { chart: 'fundus', cat: 'macular', label: 'Epiretinal membrane', abbr: 'ERM', geom: 'point', glyph: 'wrinkle', ink: { stroke: 'green' }, at: 'fovea', size: { w: 2, unit: 'DD' }, say: ['epiretinal membrane', 'epi retinal membrane', 'macular pucker', 'cellophane maculopathy', 'erm'] });
   add('macular_hole', { chart: 'fundus', cat: 'macular', label: 'Macular hole', geom: 'point', glyph: 'hole', ink: { fill: 'red', stroke: 'blue' }, at: 'fovea', size: { w: 0.4, unit: 'DD' }, say: ['full thickness macular hole', 'lamellar macular hole', 'macular hole', 'lamellar hole', 'ftmh'] });
-  add('macular_edema', { chart: 'fundus', cat: 'macular', label: 'Macular oedema', geom: 'point', glyph: 'ring_fill', ink: { fill: 'yellow', stroke: 'blue' }, at: 'fovea', size: { w: 2, unit: 'DD' }, say: ['clinically significant macular edema', 'diabetic macular edema', 'cystoid macular edema', 'macular edema', 'macular thickening', 'csme', 'dme', 'cme'] });
-  add('cnv', { chart: 'fundus', cat: 'macular', label: 'Choroidal neovascularisation', abbr: 'CNV', geom: 'point', glyph: 'blob', ink: { fill: 'green', stroke: 'red' }, at: 'fovea', size: { w: 1.5, unit: 'DD' }, say: ['choroidal neovascular membrane', 'choroidal neovascularization', 'subretinal neovascular membrane', 'cnvm', 'cnv'] });
+  add('macular_edema', { chart: 'fundus', cat: 'macular', label: 'Macular edema', geom: 'point', glyph: 'ring_fill', ink: { fill: 'yellow', stroke: 'blue' }, at: 'fovea', size: { w: 2, unit: 'DD' }, say: ['clinically significant macular edema', 'diabetic macular edema', 'cystoid macular edema', 'macular edema', 'macular thickening', 'csme', 'dme', 'cme'] });
+  add('cnv', { chart: 'fundus', cat: 'macular', label: 'Choroidal neovascularization', abbr: 'CNV', geom: 'point', glyph: 'blob', ink: { fill: 'green', stroke: 'red' }, at: 'fovea', size: { w: 1.5, unit: 'DD' }, say: ['choroidal neovascular membrane', 'choroidal neovascularization', 'subretinal neovascular membrane', 'cnvm', 'cnv'] });
   add('ga', { chart: 'fundus', cat: 'macular', label: 'Geographic atrophy', abbr: 'GA', geom: 'point', glyph: 'scar', ink: { fill: 'yellow', stroke: 'black' }, at: 'fovea', size: { w: 2, unit: 'DD' }, say: ['geographic atrophy', 'rpe atrophy', 'macular atrophy', 'ga'] });
   add('pvd', { chart: 'fundus', cat: 'vitreous', label: 'Posterior vitreous detachment', abbr: 'PVD', geom: 'global', glyph: 'weiss', ink: { stroke: 'green' }, at: 'disc', say: ['posterior vitreous detachment', 'weiss ring', 'pvd'] });
   add('vitreous_pigment', { chart: 'fundus', cat: 'vitreous', label: 'Pigment in the vitreous', geom: 'global', glyph: 'haze_dots', ink: { fill: 'green' }, clock: 12, zone: 'post_equator', size: { w: 2, unit: 'DD' }, say: ['pigment cells in the vitreous', 'pigment in the vitreous', 'pigmented cells in the vitreous', 'tobacco dust', 'shafer sign', 'shaffer sign', 'schaffer sign'] });
@@ -240,9 +241,9 @@
   add('infiltrate', { chart: 'anterior', cat: 'cornea', label: 'Corneal infiltrate', geom: 'point', glyph: 'blob', ink: { fill: 'yellow', stroke: 'orange' }, zone: 'paracentral', size: { w: 1.5, unit: 'mm' }, say: ['corneal infiltrate', 'stromal infiltrate', 'infiltrate'] });
   add('ulcer', { chart: 'anterior', cat: 'cornea', label: 'Corneal ulcer', geom: 'point', glyph: 'ulcer', ink: { fill: 'yellow', stroke: 'green' }, zone: 'paracentral', size: { w: 2, unit: 'mm' }, say: ['corneal ulcer', 'ulcer'] });
   add('corneal_scar', { chart: 'anterior', cat: 'cornea', label: 'Corneal scar', geom: 'point', glyph: 'scar', ink: { fill: 'black', stroke: 'black' }, zone: 'paracentral', size: { w: 2, unit: 'mm' }, say: ['corneal scar', 'stromal scar', 'corneal opacity', 'leukoma', 'leucoma'], sayCtx: ['scar', 'opacity'] });
-  add('corneal_edema', { chart: 'anterior', cat: 'cornea', label: 'Corneal oedema', geom: 'point', glyph: 'haze', ink: { fill: 'blue' }, zone: 'central', size: { w: 6, unit: 'mm' }, say: ['corneal edema', 'stromal edema', 'epithelial edema', 'microcystic edema'], sayCtx: ['edema'] });
+  add('corneal_edema', { chart: 'anterior', cat: 'cornea', label: 'Corneal edema', geom: 'point', glyph: 'haze', ink: { fill: 'blue' }, zone: 'central', size: { w: 6, unit: 'mm' }, say: ['corneal edema', 'stromal edema', 'epithelial edema', 'microcystic edema'], sayCtx: ['edema'] });
   add('folds', { chart: 'anterior', cat: 'cornea', label: 'Descemet folds', geom: 'point', glyph: 'folds', ink: { stroke: 'blue' }, zone: 'central', size: { w: 5, unit: 'mm' }, say: ['descemet folds', 'descemet membrane folds', 'descemets folds', 'striae', 'folds'] });
-  add('corneal_nv', { chart: 'anterior', cat: 'cornea', label: 'Corneal neovascularisation', geom: 'arc', glyph: 'vessels_in', ink: { stroke: 'red' }, zone: 'limbus', size: { w: 2, h: 1.5, unit: 'ch' }, say: ['corneal neovascularization', 'corneal vascularization', 'ghost vessels', 'pannus'], sayCtx: ['neovascularization', 'new vessels'] });
+  add('corneal_nv', { chart: 'anterior', cat: 'cornea', label: 'Corneal neovascularization', geom: 'arc', glyph: 'vessels_in', ink: { stroke: 'red' }, zone: 'limbus', size: { w: 2, h: 1.5, unit: 'ch' }, say: ['corneal neovascularization', 'corneal vascularization', 'ghost vessels', 'pannus'], sayCtx: ['neovascularization', 'new vessels'] });
   add('foreign_body', { chart: 'anterior', cat: 'cornea', label: 'Foreign body', abbr: 'FB', geom: 'point', glyph: 'solid', ink: { fill: 'black', stroke: 'black' }, zone: 'paracentral', size: { w: 0.7, unit: 'mm' }, say: ['metallic foreign body', 'corneal foreign body', 'foreign body', 'fb'] });
   add('rust_ring', { chart: 'anterior', cat: 'cornea', label: 'Rust ring', geom: 'point', glyph: 'ring', ink: { stroke: 'brown' }, zone: 'paracentral', size: { w: 1, unit: 'mm' }, say: ['rust ring'] });
   add('laceration', { chart: 'anterior', cat: 'cornea', label: 'Laceration', geom: 'point', glyph: 'line', ink: { stroke: 'black' }, zone: 'paracentral', size: { w: 3, unit: 'mm' }, say: ['full thickness laceration', 'corneal laceration', 'scleral laceration', 'laceration', 'corneal wound'] });
@@ -256,20 +257,20 @@
   // Anterior — conjunctiva and sclera
   add('pterygium', { chart: 'anterior', cat: 'conj', label: 'Pterygium', geom: 'point', glyph: 'pterygium', ink: { fill: 'red', stroke: 'red' }, clock: 'nasal', zone: 'limbus', size: { w: 2, unit: 'mm' }, say: ['pterygium'] });
   add('pinguecula', { chart: 'anterior', cat: 'conj', label: 'Pinguecula', geom: 'point', glyph: 'blob', ink: { fill: 'yellow', stroke: 'yellow' }, clock: 'nasal', zone: 'conj', r: 7.2, size: { w: 2, unit: 'mm' }, say: ['pinguecula', 'pinguec'] });
-  add('sch', { chart: 'anterior', cat: 'conj', label: 'Subconjunctival haemorrhage', abbr: 'SCH', geom: 'arc', glyph: 'patch', ink: { fill: 'red' }, zone: 'conj', r: 8.0, size: { w: 3, h: 4, unit: 'ch' }, say: ['subconjunctival hemorrhage', 'sub conjunctival hemorrhage', 'subconj hemorrhage', 'subconj heme', 'sch'], sayCtx: ['hemorrhage', 'heme'] });
+  add('sch', { chart: 'anterior', cat: 'conj', label: 'Subconjunctival hemorrhage', abbr: 'SCH', geom: 'arc', glyph: 'patch', ink: { fill: 'red' }, zone: 'conj', r: 8.0, size: { w: 3, h: 4, unit: 'ch' }, say: ['subconjunctival hemorrhage', 'sub conjunctival hemorrhage', 'subconj hemorrhage', 'subconj heme', 'sch'], sayCtx: ['hemorrhage', 'heme'] });
   add('injection', { chart: 'anterior', cat: 'conj', label: 'Conjunctival injection', geom: 'arc', glyph: 'vessels_out', ink: { stroke: 'red' }, zone: 'conj', r: 7.4, size: { w: 12, h: 3, unit: 'ch' }, say: ['conjunctival injection', 'conjunctival hyperemia', 'ciliary flush', 'ciliary injection', 'scleral injection', 'hyperemia'], sayCtx: ['injected'] });
-  add('conj_nevus', { chart: 'anterior', cat: 'conj', label: 'Conjunctival naevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'conj', size: { w: 2, unit: 'mm' }, say: ['conjunctival nevus', 'conjunctival naevus', 'conjunctival pigmented lesion'], sayCtx: ['nevus', 'naevus'] });
+  add('conj_nevus', { chart: 'anterior', cat: 'conj', label: 'Conjunctival nevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'conj', size: { w: 2, unit: 'mm' }, say: ['conjunctival nevus', 'conjunctival naevus', 'conjunctival pigmented lesion'], sayCtx: ['nevus', 'naevus'] });
   add('conj_cyst', { chart: 'anterior', cat: 'conj', label: 'Conjunctival cyst', geom: 'point', glyph: 'ring', ink: { stroke: 'blue' }, zone: 'conj', size: { w: 2, unit: 'mm' }, say: ['conjunctival cyst', 'inclusion cyst'] });
   add('bleb', { chart: 'anterior', cat: 'surgical', label: 'Filtering bleb', geom: 'point', glyph: 'bleb', ink: { stroke: 'blue' }, clock: 12, zone: 'conj', r: 7.6, size: { w: 4, unit: 'mm' }, say: ['filtering bleb', 'trabeculectomy bleb', 'bleb'] });
   add('tube', { chart: 'anterior', cat: 'surgical', label: 'Tube shunt', geom: 'point', glyph: 'tube', ink: { stroke: 'black' }, clock: 'superotemporal', zone: 'limbus', size: { w: 3, unit: 'mm' }, say: ['glaucoma drainage device', 'tube shunt', 'ahmed valve', 'baerveldt', 'tube'] });
 
   // Anterior — chamber, iris, lens
-  add('hyphema', { chart: 'anterior', cat: 'ac', label: 'Hyphaema', geom: 'level', glyph: 'level', ink: { fill: 'red' }, size: { w: 1, unit: 'mm' }, say: ['hyphema', 'hyphaema', 'layered blood'] });
+  add('hyphema', { chart: 'anterior', cat: 'ac', label: 'Hyphema', geom: 'level', glyph: 'level', ink: { fill: 'red' }, size: { w: 1, unit: 'mm' }, say: ['hyphema', 'hyphaema', 'layered blood'] });
   add('hypopyon', { chart: 'anterior', cat: 'ac', label: 'Hypopyon', geom: 'level', glyph: 'level', ink: { fill: 'yellow' }, size: { w: 1, unit: 'mm' }, say: ['hypopyon'] });
   add('pi', { chart: 'anterior', cat: 'iris', label: 'Peripheral iridotomy', abbr: 'PI', geom: 'point', glyph: 'ring', ink: { stroke: 'black' }, clock: 12, zone: 'iris_periphery', size: { w: 0.6, unit: 'mm' }, say: ['laser peripheral iridotomy', 'peripheral iridotomy', 'peripheral iridectomy', 'patent iridotomy', 'iridotomy', 'iridectomy', 'lpi', 'pi'] });
   add('synechiae', { chart: 'anterior', cat: 'iris', label: 'Posterior synechiae', abbr: 'PS', geom: 'arc', glyph: 'synechiae', ink: { stroke: 'brown' }, zone: 'pupil_margin', size: { w: 2, unit: 'ch' }, say: ['posterior synechiae', 'posterior synechia', 'synechiae', 'synechia'] });
-  add('rubeosis', { chart: 'anterior', cat: 'iris', label: 'Iris neovascularisation', abbr: 'NVI', geom: 'arc', glyph: 'vessels_pupil', ink: { stroke: 'red' }, zone: 'pupil_margin', size: { w: 12, unit: 'ch' }, say: ['neovascularization of the iris', 'iris neovascularization', 'rubeosis iridis', 'rubeosis', 'nvi'] });
-  add('iris_nevus', { chart: 'anterior', cat: 'iris', label: 'Iris naevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'midperipheral', size: { w: 1.5, unit: 'mm' }, say: ['iris nevus', 'iris naevus', 'iris freckle', 'pigmented iris lesion'] });
+  add('rubeosis', { chart: 'anterior', cat: 'iris', label: 'Iris neovascularization', abbr: 'NVI', geom: 'arc', glyph: 'vessels_pupil', ink: { stroke: 'red' }, zone: 'pupil_margin', size: { w: 12, unit: 'ch' }, say: ['neovascularization of the iris', 'iris neovascularization', 'rubeosis iridis', 'rubeosis', 'nvi'] });
+  add('iris_nevus', { chart: 'anterior', cat: 'iris', label: 'Iris nevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'midperipheral', size: { w: 1.5, unit: 'mm' }, say: ['iris nevus', 'iris naevus', 'iris freckle', 'pigmented iris lesion'] });
   add('tid', { chart: 'anterior', cat: 'iris', label: 'Transillumination defects', geom: 'arc', glyph: 'ticks', ink: { stroke: 'red' }, zone: 'midperipheral', size: { w: 12, unit: 'ch' }, say: ['transillumination defects', 'transillumination defect', 'iris transillumination'] });
   add('iol', { chart: 'anterior', cat: 'lens', label: 'Intraocular lens', abbr: 'IOL', geom: 'global', glyph: 'iol', ink: { stroke: 'black' }, say: ['posterior chamber intraocular lens', 'posterior chamber iol', 'intraocular lens', 'iol well centred in the bag', 'iol well centered in the bag', 'iol centred in the bag', 'iol centered in the bag', 'iol is well centred', 'iol is well centered', 'iol well centred', 'iol well centered', 'iol is centred', 'iol is centered', 'iol centred', 'iol centered', 'well centred iol', 'well centered iol', 'centred iol', 'centered iol', 'iol in the bag', 'pseudophakia', 'pseudophakic', 'pciol', 'pc iol', 'iol'] });
   add('pco', { chart: 'anterior', cat: 'lens', label: 'Posterior capsular opacification', abbr: 'PCO', geom: 'global', glyph: 'pco', ink: { fill: 'green' }, say: ['posterior capsular opacification', 'posterior capsule opacification', 'capsular opacification', 'pco'] });
@@ -327,7 +328,7 @@
   field('fundus.cdr', { scope: 'eye', type: 'cdr', label: 'C/D', section: 'fundus', say: ['cup to disc ratio', 'cup disc ratio', 'cup to disc', 'cup disc', 'c d ratio', 'cd ratio', 'c to d', 'cupping', 'cdr'] });
   field('fundus.macula', { scope: 'eye', type: 'text', label: 'Macula', section: 'fundus', say: ['foveal reflex', 'macula', 'fovea'] });
   field('fundus.vessels', { scope: 'eye', type: 'text', label: 'Vessels', section: 'fundus', say: ['retinal vessels', 'vasculature', 'vessels'] });
-  field('fundus.pvr', { scope: 'eye', type: 'text', label: 'PVR', section: 'fundus', say: ['proliferative vitreoretinopathy', 'pvr'] });
+  field('fundus.pvr', { scope: 'eye', type: 'text', label: 'PVR', section: 'fundus', say: ['proliferative vitreoretinopathy', 'pvr', 'star folds', 'star fold', 'fixed folds', 'fixed fold', 'retinal folds'] });
   field('fundus.periphery', { scope: 'eye', type: 'text', label: 'Periphery', section: 'fundus', say: ['peripheral retina', 'retinal periphery', 'periphery'] });
 
   // Intravitreal injections and OCT (per eye)
@@ -356,15 +357,7 @@
   field('history.family', { scope: 'patient', type: 'text', label: 'Family history', section: 'history', say: ['family history'] });
   field('history.systemic.dm', { scope: 'patient', type: 'yesno', label: 'Diabetes', section: 'history', say: ['diabetes mellitus', 'type 2 diabetes', 'type 1 diabetes', 'diabetes', 'diabetic', 'dm'] });
   field('history.systemic.htn', { scope: 'patient', type: 'yesno', label: 'Hypertension', section: 'history', say: ['high blood pressure', 'hypertension', 'hypertensive', 'htn'] });
-  field('history.systemic.cardiac', { scope: 'patient', type: 'yesno', label: 'Heart disease', section: 'history', say: ['cardiac disease', 'heart disease', 'cardiac history', 'heart problems'] });
-  field('history.systemic.thyroid', { scope: 'patient', type: 'yesno', label: 'Thyroid disease', section: 'history', say: ['thyroid disease', 'thyroid problems', 'thyroid'] });
-  field('history.systemic.autoimmune', { scope: 'patient', type: 'yesno', label: 'Autoimmune disease', section: 'history', say: ['autoimmune disease', 'autoimmune', 'rheumatoid arthritis', 'arthritis'] });
-  field('history.systemic.anticoag', { scope: 'patient', type: 'yesno', label: 'Blood thinners', section: 'history', say: ['blood thinners', 'blood thinner', 'anticoagulants', 'anticoagulation', 'anticoagulated'] });
   field('history.systemic.other', { scope: 'patient', type: 'text', label: 'Other conditions', section: 'history', say: ['other medical conditions', 'other conditions', 'systemic conditions', 'medical history', 'past medical history'] });
-  field('history.familyHx.glaucoma', { scope: 'patient', type: 'yesno', label: 'Family: glaucoma', section: 'history', say: ['family history of glaucoma', 'glaucoma in the family'] });
-  field('history.familyHx.rd', { scope: 'patient', type: 'yesno', label: 'Family: retinal detachment', section: 'history', say: ['family history of retinal detachment', 'family history of detachment'] });
-  field('history.familyHx.amd', { scope: 'patient', type: 'yesno', label: 'Family: macular degeneration', section: 'history', say: ['family history of macular degeneration', 'family history of amd'] });
-  field('history.familyHx.blindness', { scope: 'patient', type: 'yesno', label: 'Family: blindness', section: 'history', say: ['family history of blindness'] });
   field('visit.dilation', { scope: 'patient', type: 'text', label: 'Dilation', section: 'exam', say: ['dilated with', 'dilation with', 'dilating drops', 'dilation', 'dilated', 'mydriatic'] });
   field('visit.procedure', { scope: 'patient', type: 'text', label: 'Procedure today', section: 'fundus', mode: 'append', say: ['procedure performed', 'procedure note', 'procedure today', 'procedure'] });
   field('visit.method', { scope: 'patient', type: 'text', label: 'Fundus examined with', section: 'fundus', say: ['fundus examined with', 'examined with', 'examination with', 'viewed with'] });
@@ -781,11 +774,11 @@
       visit: { date: '', examiner: '', dilation: '', method: '', procedure: '' },
       history: {
         cc: '', hpi: '', ocular: '', meds: '', allergies: '', family: '',
-        systemic: { dm: '', htn: '', cardiac: '', thyroid: '', autoimmune: '', anticoag: '', other: '' },
-        familyHx: { glaucoma: '', rd: '', amd: '', blindness: '' },
+        systemic: { dm: '', htn: '', other: '' },
       },
       eyes: { OD: schema.emptyEye(), OS: schema.emptyEye() },
       findings: [],
+      undrawn: [],   // said, with no mark on the diagram: { eye, name, text, chart }
       assessment: '', plan: '', followUp: '',
     };
   };

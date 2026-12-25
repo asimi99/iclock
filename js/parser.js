@@ -6,7 +6,7 @@
  *
  * Four stages, in file order:
  *   1. tables     phrase lexicon built once from the catalogue
- *   2. normalise  spelling, units, number words -> digits
+ *   2. normalize  spelling, units, number words -> digits
  *   3. tagging    token stream -> typed spans (longest phrase first)
  *   4. assembly   spans -> actions, left to right
  */
@@ -42,9 +42,9 @@
   // words after which "<hour> <minutes>" is a clock position or a time ("at eleven thirty", "to twelve thirty")
   const CLOCK_LEAD = set('at to through until from between around about approximately');
 
-  const FILLER = set('and the there is a an with some are of um uh okay ok so then also patient has shows noted seen i see we have eye eyes in was were it that this');
+  const FILLER = set('and the there is a an with some are of um uh okay ok so then also patient has shows noted seen i see we have eye eyes in was were it that this but');
   // words inside a finding frame that carry no meaning of their own, so they stay out of finding.note
-  const NOTE_STOP = new Set([...FILLER, ...set('at on near to from by measuring measures about approximately roughly size sized located extending extends x or around just which')]);
+  const NOTE_STOP = new Set([...FILLER, ...set('at on near to from by measuring measures about approximately roughly size sized located extending extends x or around just which along place only been')]);
   const GROUP_SKIP = set('and or is are was of in the at a an to by with using measured today eye eyes on');
   const UPDATE_SKIP = set('the is has have been now looks appears remains still in are was well');
   const NEG_SKIP = set('any obvious definite visible apparent new other associated significant the a of evidence signs sign known drug');
@@ -58,7 +58,7 @@
   // dictation headings: the only keys that always end a verbatim capture mid-sentence
   const HEADINGS = set('assessment plan followUp');
 
-  // Words that switch the "numbers here are acuities / dioptres" reading on and off during normalisation.
+  // Words that switch the "numbers here are acuities / dioptres" reading on and off during normalization.
   const VA_WORDS = new Set(), RX_WORDS = new Set(), CTX_RESET = new Set(), YESNO_WORDS = new Set();
   Object.keys(F).forEach(path => {
     const fd = F[path];
@@ -133,6 +133,14 @@
     own('maculaOn', true, ['macula on', 'mac on', 'macula attached', 'macula spared', 'macula sparing', 'sparing the macula', 'macula is on']);
     own('maculaOn', false, ['macula off', 'mac off', 'macula involving', 'involving the macula', 'macula involved', 'macula detached', 'macula is off']);
     own('srf', true, ['with subretinal fluid', 'with a cuff of fluid', 'with cuff of fluid', 'with srf', 'with a cuff of subretinal fluid', 'with cuff of subretinal fluid', 'with surrounding subretinal fluid', 'with surrounding fluid']);
+    // things the charts have no drawing for: named as not drawn, never read as the retinal detachment or macular hole inside the name
+    own('cannot', true, ['choroidal detachment', 'choroidal detachments', 'serous choroidal detachment', 'hemorrhagic choroidal detachment', 'kissing choroidal detachments', 'choroidal effusion', 'choroidal effusions',
+      'serous choroidal effusion', 'choroidals', 'pigment epithelial detachment', 'pigment epithelial detachments', 'rpe detachment', 'rpe detachments', 'neurosensory detachment', 'neurosensory detachments', 'ped', 'peds', 'pseudo hole', 'pseudohole', 'macular pseudohole', 'macular pseudo hole',
+      'peripheral anterior synechiae', 'peripheral anterior synechia', 'anterior synechiae', 'anterior synechia', 'pas',
+      'tears are clear', 'tears are watery', 'tears are normal']);
+    own('says', 'worse on the right', ['worseright']); own('says', 'worse on the left', ['worseleft']);
+    own('says', 'fovea off', ['fovea off', 'fovea is off']); own('says', 'fovea on', ['fovea on', 'fovea is on', 'fovea still on']);
+    own('says', 'sparing the fovea', ['fovea sparing', 'foveal sparing', 'fovea spared', 'sparing the fovea', 'sparing fovea', 'sparing of the fovea']);
     own('traction', true, ['with traction', 'under traction', 'with vitreous traction', 'with persistent traction']);
     ['pigmented', 'elevated', 'flat', 'bullous', 'shallow'].forEach(w => addPhrase(w, 'bool', w));
     ['chronic', 'old', 'fresh', 'new', 'acute'].forEach(w => addPhrase(w, 'age', w));
@@ -240,6 +248,17 @@
       if (w === 'o' && n1 === 'clock') { put('oclock', 2); continue; }
       // "tear film" and "artificial tears" are not retinal tears
       if (w === 'tear' && n1 === 'film') { put('tearfilm', 2); continue; }
+      // "worse on the left" after a finding in both eyes compares them; it does not move to the left eye
+      if (w === 'worse' && a.slice(0, i).some(x => x === 'both' || x === 'bilateral' || x === 'bilaterally' || x === 'ou')) {
+        let q = i + 1;
+        if (a[q] === 'on' || a[q] === 'in') q++;
+        if (a[q] === 'the') q++;
+        if (q > i + 1 && (a[q] === 'left' || a[q] === 'right' || a[q] === 'os' || a[q] === 'od')) {
+          const side = a[q] === 'left' || a[q] === 'os' ? 'left' : 'right';
+          if (/^eyes?$/.test(a[q + 1] || '')) q++;
+          put('worse' + side, q + 1 - i); continue;
+        }
+      }
       if (w === 'artificial' && /^tears?$/.test(n1 || '')) { put('artificialtears', 2); continue; }
       if (w === 'a' && n1 === 'clock' && UNUM.test(prev || '')) { put('oclock', 2); continue; }
       if (w === 'oclock' && /^positions?$/.test(n1 || '')) { put('oclock', 2); continue; }
@@ -281,12 +300,12 @@
     return out;
   }
 
-  /** Text -> normalised tokens. Sentence marks survive as '.' and ',' break tokens for the assembler. */
+  /** Text -> normalized tokens. Sentence marks survive as '.' and ',' break tokens for the assembler. */
   function prep(text) {
     let t = clean(text).map(spell);
     const split = [];
     t.forEach((w, i) => {
-      // a recogniser stutter ("from 10 to to 12"); number words repeat for real ("twenty twenty")
+      // a recognizer stutter ("from 10 to to 12"); number words repeat for real ("twenty twenty")
       if (w === t[i - 1] && /^[a-z]+$/.test(w) && !(w in ONES) && !(w in TENS) && w !== 'hundred') return;
       if (w.length > 6 && w.indexOf('non') === 0 && YESNO_WORDS.has(w.slice(3))) split.push('non', w.slice(3));
       else split.push(w);
@@ -353,6 +372,7 @@
     return out.join(' ')
       .replace(/(\d) percent\b/g, '$1%')
       .replace(/\boclock\b/g, "o'clock")
+      .replace(/\bworse(left|right)\b/g, 'worse on the $1')
       .replace(/\btearfilm\b/g, 'tear film')
       .replace(/\bartificialtears\b/g, 'artificial tears')
       .replace(/(\d) dd\b/g, '$1 DD')
@@ -368,7 +388,7 @@
   const isLesionSpan = s => !!s && s.k === 'p' && !!(s.e.lesion || s.e.lesionCtx);
   const EYE_LIST = { OD: ['OD'], OS: ['OS'], OU: ['OD', 'OS'] };
   const PREP_EYE = set('in of on for');
-  const SIZE_ADJ = set('small large big tiny little huge broad thin linear round oval irregular faint subtle prominent extensive localized localised focal');
+  const SIZE_ADJ = set('subtotal small large big tiny little huge broad thin linear round oval irregular faint subtle prominent extensive localized localised focal');
   const LEAD = set('at on near located just about approximately approx roughly measuring measures measured size sized around of');
   const AT_ON = set('at on');
   const FROM_BETWEEN = set('from between');
@@ -380,6 +400,15 @@
   const ONTO = set('onto');
   const ON_KEY = set('on per');
   const ARTICLE = set('a an another some');
+  // words between a negation and what it denies that say nothing themselves ("not yet lasered", "no longer flat")
+  const NEG_GLUE = set('longer yet be being been fully completely well really very currently particularly especially overtly');
+  const NEG_END = set('with but in at on from between near along within located around involving which');
+  const SPARING = set('sparing spares spared except excepting excluding');
+  const VAGUE = set('detachment detachments hemorrhage hemorrhages haemorrhage haemorrhages');
+  /** Words that may sit before a bare "detachment" and still leave no doubt which one is meant. */
+  const KIND_WORDS = set('extensive obvious acute recent big localized localised subclinical symptomatic asymptomatic known clear definite new old fresh chronic little bit no not also mostly only maybe very quite dot blot flame round vitreous retinal macular peripheral quadrant quadrants half side area');
+  const UNINVOLVED = set('attached uninvolved intact');
+  const REGION = set('quadrant quadrants sector half retina periphery');
   const PLACE = set('pos quadrant zone ref');
   // the words of an amendment said on its own ("actually make that 3 o'clock", "move it to 2")
   const AMEND_VERBS = set('actually make change move put instead rather');
@@ -428,7 +457,7 @@
   const fmtDiopter = v => (v === 0 ? 'plano' : (v > 0 ? '+' : '-') + Math.abs(v).toFixed(2));
   const onArc = (from, to, h) => geo.span(from, h) <= geo.span(from, to);
 
-  /** Normalised say/sayCtx phrases per lesion, for "the tear has healed" -> which lesions a tear can be. */
+  /** Normalized say/sayCtx phrases per lesion, for "the tear has healed" -> which lesions a tear can be. */
   let SAYN = null;
   function sayNorm() {
     if (SAYN) return SAYN;
@@ -715,6 +744,71 @@
     const hasDetail = m => hasWhere(m) || !!m.size || m.percent != null || Object.keys(m.attrs).length > 0;
     const hasAny = m => hasDetail(m) || !!m.status || m.note.length > 0;
 
+    /** Words said about the open finding that must be kept exactly as said ("no fluid", "sparing the inferior quadrant"). */
+    const say = (m, txt) => { (m.attrs.says = m.attrs.says || []).push(txt); };
+
+    /** What a negation denies when it is not a lesion or a field: "no orange pigment", "not lasered", "not at the macula". */
+    function deniedRun(i) {
+      let j = i + 1, words = 0, state = false, end = i;
+      while (j < S.length && words < 5) {
+        const s = S[j];
+        if (s.k === 'w') {
+          if (isW(s, LIST_JOIN)) { if (!words || s.w === 'and') break; j++; continue; }   // "no orange pigment or fluid"
+          if (NEG_SKIP.has(s.w) || NEG_EXTRA.has(s.w) || NEG_GLUE.has(s.w) || /ly$/.test(s.w)) { j++; continue; }
+          if (words && NEG_END.has(s.w)) break;
+          if (!words && !state) { const m = readMod(S, j, true); if (m && PLACE.has(m.kind)) return { end: m.end, state: true }; }
+          words++; j++; end = j; continue;
+        }
+        if (s.k !== 'p' || words || state) break;
+        const e = s.e;
+        if (e.status || e.bool || e.age || e.severity || e.traction || e.srf || e.count || e.depth || e.maculaOn !== undefined) { state = true; j++; end = j; continue; }
+        const m = readMod(S, j, true);
+        if (m && PLACE.has(m.kind)) return { end: m.end, state: true };
+        break;
+      }
+      // "no fluid small hole at 6": the adjective belongs to the hole
+      while (words && end > i + 1 && S[end] && S[end].k === 'p' && (isW(S[end - 1], SIZE_ADJ) || isW(S[end - 1], ARTICLE))) { end--; words--; }
+      if (!words && !state) return null;
+      // "tear at 11, no fluid at the macula": the finding has its place, so this one is the negative's
+      if (words && frame && hasWhere(frame.m)) { let k = end; while (isW(S[k], set('in the'))) k++; const m = readMod(S, k, true); if (m && PLACE.has(m.kind)) end = m.end; }
+      return { end, state };
+    }
+
+    /** Retina said to be free of the detachment: "sparing the inferior quadrant", "inferior retina attached", "attached inferiorly". */
+    function spareRun(i) {
+      const place = j => {
+        const s = S[j];
+        const pos = readPosition(S, j, true, true);
+        if (pos && pos.val.type === 'range') return { at: { from: pos.val.from, to: pos.val.to }, end: pos.end };
+        if (!(R(s, 'quadrant') || R(s, 'half'))) return null;
+        let k = j + 1;
+        const region = x => isW(x, REGION) || (!!x && x.k === 'p' && REGION.has(x.e.key));
+        while (region(S[k])) k++;
+        return { at: R(s, 'half') ? { half: s.e.half } : { quadrant: s.e.quadrant }, end: k, region: k > j + 1 };
+      };
+      const freeOf = x => isW(x, UNINVOLVED) || isW(x, set('spared')) || (!!x && x.k === 'p' && (x.e.key === 'flat' || x.e.key === 'is flat'));
+      const s = S[i];
+      if (isW(s, SPARING)) {
+        let j = i + 1;
+        while (isW(S[j], set('only just the for in at to of'))) j++;
+        const p = place(j);
+        return p ? { end: p.end, at: p.at } : null;
+      }
+      if (isW(s, UNINVOLVED) || (R(s, 'bool') === 'flat' && frame && L[frame.id].cat === 'detachment')) {
+        let j = i + 1;
+        while (isW(S[j], set('in the'))) j++;
+        const p = place(j);
+        return p && !isLesionSpan(S[p.end]) ? { end: p.end } : null;
+      }
+      if (R(s, 'quadrant') || R(s, 'half')) {
+        const p = place(i);
+        let j = p.end;
+        while (isW(S[j], set('is was remains still stays looks'))) j++;
+        if (freeOf(S[j]) && (p.region || !isLesionSpan(S[j + 1]))) return { end: j + 1 };
+      }
+      return null;
+    }
+
     function addMod(mod, i) {
       if (frame) {
         const fix = frame.correcting;
@@ -770,6 +864,19 @@
       return isW(S[k], NARRATOR);
     }
 
+    /** A bare "detachment" or "hemorrhage" next to a word that means nothing here: the kind was mis-heard, so it is not guessed. */
+    function garbled(i) {
+      for (let k = i - 1; k >= 0 && S[k].k !== 'brk' && !(S[k].k === 'p' && S[k].e.eye); k--) {
+        if (isW(S[k], set('with and plus or'))) return false;
+        if (S[k].k === 'num') { if (!used[k] && !/s$/.test(S[i].e.key)) return true; continue; }   // "three a hemorrhage" was "vitreous hemorrhage"
+        if (used[k] || isW(S[k], IGNORE) || isW(S[k], KIND_WORDS)) continue;
+        if (S[k].k === 'w') return true;
+        if (S[k].k !== 'p') continue;
+        if (isLesionSpan(S[k])) return false;
+      }
+      return false;
+    }
+
     function openFrame(i, id) {
       const s = S[i];
       if (frame && frame.id === id) { frame.b = i + 1; mark(i, i + 1); return; }   // "PVD with Weiss ring": one finding
@@ -788,6 +895,7 @@
       if (link) frame = null; else closeFrame();   // a linked finding is held until the one said with it closes
       const m = pending || newMods(i);
       pending = null;
+      if (/lamellar/.test(s.e.key)) say(m, 'lamellar');   // drawn as a macular hole, so the words must say which kind
       // an extent word in the lesion's own name ("encircling buckle") still gives its extent
       const ext = s.e.words.map(w => PHRASES.get(w)).find(e => e && e.full);
       if (ext && !m.pos) m.pos = { type: 'full', soft: true, word: null, named: true };
@@ -840,14 +948,25 @@
         if (m.ref.dirQ) r.dir = geo.quadrantClock(eye, m.ref.dirQ);
         loc.ref = r;
       }
+      // "subtotal detachment sparing the inferior quadrant": everything but that part
+      if (m.spare && def.geom === 'sector' && loc.clockFrom == null && loc.clock == null && !loc.quadrant && !loc.ref) {
+        const sp = m.spare, c = sp.from != null ? null : geo.quadrantClock(eye, sp.half || sp.quadrant), w = sp.half ? 3 : 1.5;
+        loc.full = false;
+        loc.clockFrom = geo.normClock(c == null ? sp.to : c + w); loc.clockTo = geo.normClock(c == null ? sp.from : c - w);
+      }
       const attrs = Object.assign({}, m.attrs);
+      if (m.attrs.says) attrs.says = m.attrs.says.slice();
       if (m.percent != null) attrs.percent = m.percent;
       if (m.status) attrs.status = m.status;
       if (fr.plural && attrs.count == null && p && p.type === 'list') delete attrs.count;
       const size = m.size ? { w: m.size.w, h: m.size.h == null ? null : m.size.h, unit: m.size.unit } : null;
+      if (size && m.size.microns) size.microns = m.size.microns;
       if (m.near && !loc.clock && loc.clockFrom == null && !loc.full && !loc.zone && !loc.ref) loc.near = m.near;   // the store places it on the matching finding
       // a stray "o'clock" left behind by a number that is not a clock hour ("at 13 o'clock") is not a note
-    return { eye, chart: def.chart, type: fr.id, loc, size, attrs, note: m.note.filter(w => w !== 'oclock').join(' '), text: text(fr.a, fr.b) };
+      // "disc hemorrhage at 5": the name says where it is, and the clock hour is around the disc
+      if (fr.id === 'flame' && !loc.zone && !loc.ref && !loc.at && loc.r == null && /\b(?:disc|drance)\s+h/.test(text(fr.a, fr.b))) loc.zone = 'disc';
+      const word = String(fr.phrase || '').replace(/haem/g, 'hem'), called = def.called && (def.called[word] || def.called[word.replace(/s$/, '')]);
+      return { eye, chart: def.chart, type: fr.id, called: called || null, loc, size, attrs, note: m.note.filter(w => w !== 'oclock').join(' '), text: text(fr.a, fr.b) };
     }
 
     function closeFrame() {
@@ -877,6 +996,11 @@
       const eye = fr.eye || fr.eye0;
       if (m.status && !hasWhere(m) && !m.size) {
         emit({ kind: 'update', eye: eye === 'OD' || eye === 'OS' ? eye : null, match: { types: updateTypes(fr), cat: L[fr.id].cat }, set: { status: m.status }, text: text(fr.a, fr.b) });
+        return;
+      }
+      // "the tear is not lasered": said of the tear already charted, not a second one
+      if (fr.definite && m.attrs.says && !hasWhere(m) && !m.size && m.percent == null && Object.keys(m.attrs).length === 1) {
+        emit({ kind: 'update', eye: eye === 'OD' || eye === 'OS' ? eye : null, match: { types: updateTypes(fr), cat: L[fr.id].cat }, set: { says: m.attrs.says.slice() }, text: text(fr.a, fr.b) });
         return;
       }
       // "the laser went well", "the break is supported on the buckle": a mention of what is charted, not a new finding
@@ -1059,7 +1183,13 @@
       let k = j + 1, last = -1;
       while (k < S.length) {
         const s = S[k];
-        if (isLesionSpan(s) && !s.e.field && pickLesion(s.e)) { last = k; k++; continue; }
+        if (isLesionSpan(s) && !s.e.field && pickLesion(s.e)) {
+          // "no holes, tear at 11": a lesion after a comma with a place of its own is a finding, not one more negative
+          let q = k - 1;
+          while (q > j && (isW(S[q], SIZE_ADJ) || isW(S[q], ARTICLE))) q--;
+          if (last >= 0 && S[q].k === 'brk') { const m = readMod(S, k + 1, true); if (m && PLACE.has(m.kind)) break; }
+          last = k; k++; continue;
+        }
         if (isW(s, LIST_JOIN) || isW(s, NEG_SKIP) || (s.k === 'brk' && s.w === ',') || R(s, 'neg')) { k++; continue; }
         break;
       }
@@ -1408,6 +1538,7 @@
     const tk = trailingKey();
 
     /* the walk */
+    const denied = new Set();   // negations left as not charted
     let i = 0;
     while (i < S.length) {
       const s = S[i];
@@ -1422,12 +1553,24 @@
         if (R(S[i], 'bool')) i++;   // "retina flat": the state of the retina, not of a lesion said next or before
         continue;
       }
-      if (e && e.neg) { const n = onNeg(i); if (n > i) { i = n; continue; } mark(i, i + 1); i++; continue; }
+      if (e && e.neg) { const n = onNeg(i); if (n > i) { i = n; continue; } 
+        const d = deniedRun(i);
+        if (d) {   // what is denied is kept with its "no", or left as not charted: never charted as present
+          if (frame) { say(frame.m, text(i, d.end)); frame.b = Math.max(frame.b, d.end); mark(i, d.end); }
+          else if (d.state && !pending) { pending = newMods(i); say(pending, text(i, d.end)); pending.b = d.end; mark(i, d.end); }
+          else denied.add(i);
+          i = d.end; continue;
+        }
+        mark(i, i + 1); i++; continue;
+      }
+      if (e && e.cannot) { closeFrame(); if (pending) { unmark(pending.a, pending.b); pending = null; } aside = true; i++; continue; }
+      if (e && e.says) { if (frame) { say(frame.m, e.says); frame.b = i + 1; mark(i, i + 1); } i++; continue; }
       if (e && e.yesmark) { const n = onYesMark(i); if (n > i) { i = n; continue; } }
       if (isGradeLike(s)) { const n = onPreGrade(i); if (n > i) { i = n; continue; } }
       if (isW(s, EVERY)) { const n = onEvery(i); if (n > i) { i = n; continue; } }
       if (e && (e.field || e.drug || e.lesion || e.lesionCtx)) {
         const lid = (e.lesion || e.lesionCtx) ? pickLesion(e) : null;
+        if (lid && !e.lesion && VAGUE.has(e.key) && garbled(i)) { closeFrame(); pending = null; i++; continue; }
         if (lid && (!(e.field || e.drug) || L[lid].chart === chartNow())) { openFrame(i, lid); i++; continue; }
         if (e.field || e.drug) { i = onField(i); continue; }
         if (e.strict) {   // "injection" outside the slit-lamp exam: not conjunctival injection, but "injection 6" is the count
@@ -1446,9 +1589,25 @@
       }
       if (e && e.correct) { if (frame) frame.correcting = true; mark(i, i + 1); i++; continue; }
       if (aside) { const m = readMod(S, i, true); i = m ? m.end : i + 1; continue; }   // its place is its own, never the last finding's
+      const sp = spareRun(i);
+      if (sp) {
+        if (frame) {
+          if (sp.at && !frame.m.spare) frame.m.spare = sp.at;
+          if (sp.at && frame.m.pos && frame.m.pos.type === 'full' && L[frame.id].geom === 'sector') frame.m.pos = null;
+          say(frame.m, text(i, sp.end)); frame.b = Math.max(frame.b, sp.end); mark(i, sp.end);
+        } else if (!sp.at) mark(i, sp.end);   // attached retina is a normal remark
+        i = sp.end; continue;
+      }
       if (s.k === 'w' && namesUnknown(i)) { aside = true; if (pending) { unmark(pending.a, pending.b); pending = null; } i++; continue; }
+      // "macular hole stage 2, 400 microns"
+      if (frame && s.k === 'w' && s.w === 'stage' && S[i + 1] && /^(?:num|grade)$/.test(S[i + 1].k)) { say(frame.m, 'stage ' + (S[i + 1].raw || S[i + 1].v)); frame.b = i + 2; mark(i, i + 2); i += 2; continue; }
+      if (frame && !frame.m.size && s.k === 'num' && s.v >= 10 && isW(S[i + 1], set('micron microns')) && !readRefTail(S, i + 2, s.v / 1000, 'mm')) {
+        frame.m.size = { w: s.v / 1000, h: null, unit: 'mm', microns: s.v }; frame.b = i + 2; mark(i, i + 2); i += 2; continue;
+      }
       const mod = readMod(S, i, !!frame);
       if (mod && mod.kind === 'status' && narrated(i)) { i = mod.end; continue; }   // "we lasered that tear": what was done, not a status
+      // "detachment from 10 to 2, inferior lattice": the finding has its place, so this one is the next finding's
+      if (mod && frame && frame.m.pos && !frame.correcting && mod.kind === 'quadrant' && S[i - 1] && S[i - 1].k === 'brk' && isLesionSpan(S[mod.end]) && pickLesion(S[mod.end].e) !== frame.id) closeFrame();
       if (mod) { addMod(mod, i); i = mod.end; continue; }
       if (s.k === 'w' && SIZE_ADJ.has(s.w)) {   // "with a small cuff": an adjective after "with" describes what follows
         const own = frame && !withBefore(i);
@@ -1468,7 +1627,7 @@
         const s = S[k];
         if (used[k] || s.k === 'brk') continue;
         if (s.k === 'w' && IGNORE.has(s.w)) continue;
-        if (s.k === 'p' && (s.e.neg || s.e.strict)) continue;
+        if (s.k === 'p' && (s.e.strict || (s.e.neg && !denied.has(k)))) continue;
         left.push(k);
       }
       return left;
@@ -1558,7 +1717,7 @@
     return QAUX.has(w) && QSUBJ.has(w2);
   }
 
-  /** Normalised tokens -> { actions, ctx }. */
+  /** Normalized tokens -> { actions, ctx }. */
   function parseTokens(tokens, c0) {
     const same = () => ({ eye: c0.eye, section: c0.section, capture: c0.capture });
     const S = tag(tokens);
@@ -1578,7 +1737,7 @@
     const r = assemble(tokens, S, c0);
     if (!r.told) return r;
     // a sentence said to the patient ("you might see some floaters", "your right eye is doing fine") charts nothing and
-    // moves nothing; with no punctuation from the recogniser that is the whole utterance, but a macro's call-outs stand apart
+    // moves nothing; with no punctuation from the recognizer that is the whole utterance, but a macro's call-outs stand apart
     const told = new Set();
     r.told.forEach(k => {
       let a = k, b = k;

@@ -29,7 +29,7 @@
  * The anterior segment stacks (a lens sign lies behind the iris, the chamber
  * and the cornea), so findings are painted deep-to-superficial. The numbers
  * are painted last, in their own layer: a deep finding's number (an IOL under
- * a graft and oedema) can never be painted over or sit under another finding's
+ * a graft and edema) can never be painted over or sit under another finding's
  * hit target, and a click on it selects its own finding (the app resolves
  * .ch-num through data-for). Placement keeps each number next to its lesion and
  * off the others. data-cx / data-cy are the lesion's anchor in viewBox pixels
@@ -309,7 +309,7 @@
     if (mm == null || !isFinite(mm)) return A.R_PUPIL;
     return clamp(mm / 2, 0.5, 4.5);
   }
-  /** A lens grade as dictated: "2+" → 2, "trace" → 0.5, "moderate" → 2; nothing recognisable → 0 (not drawn). */
+  /** A lens grade as dictated: "2+" → 2, "trace" → 0.5, "moderate" → 2; nothing recognizable → 0 (not drawn). */
   function grade(v) {
     if (typeof v === 'number') return isFinite(v) ? clamp(v, 0, 4) : 0;
     if (typeof v !== 'string') return 0;
@@ -1142,7 +1142,7 @@
 
   /* ── Fluid levels that share the chamber ────────────────────────────────
    * Each level is drawn at its own said height from 6 o'clock, the higher one behind. When a
-   * hyphaema and a hypopyon are about the same height (both 1 mm), the one in front would hide
+   * hyphema and a hypopyon are about the same height (both 1 mm), the one in front would hide
    * the other completely, so it is striped with the colour of the one behind it: a mixed level,
    * with both heights still true. The stripe pattern goes in the chart's <defs> (env.defs). */
   const MIX_MM = 0.6;

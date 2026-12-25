@@ -67,7 +67,7 @@ function attr(tag, name) {
   return m ? m[1] : null;
 }
 function tags(markup, name) { return markup.match(new RegExp('<' + name + '\\b[^>]*>', 'g')) || []; }
-/** Points along a circular SVG arc from p0 to p1 (endpoint parameterisation, rx = ry = r). */
+/** Points along a circular SVG arc from p0 to p1 (endpoint parameterization, rx = ry = r). */
 function arcSamples(p0, r, large, sweep, p1) {
   const dx = (p0[0] - p1[0]) / 2, dy = (p0[1] - p1[1]) / 2, d2 = dx * dx + dy * dy;
   if (d2 < 1e-9 || !(r > 0)) return [];

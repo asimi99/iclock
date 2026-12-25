@@ -771,7 +771,7 @@
     const rad = Math.max(c.w / 2, 5.5);
     const count = countOf(c.f.attrs && c.f.attrs.count, clamp(Math.round(4 + rad / 4), 1, 14), 14);
     // Each blot is up to 5.8 px across, so the cluster spreads with the count: "numerous" reads as
-    // many separate haemorrhages, not one lumpy blot.
+    // many separate hemorrhages, not one lumpy blot.
     const spread = Math.max(rad * 0.72, Math.sqrt(count) * 3.8);
     const centres = scatter(c.x, c.y, spread, spread, count, c.rnd, 5.4);
     let body = '';
@@ -833,7 +833,7 @@
 
   G.haze = function (c) {
     const rx = Math.max(c.w / 2, 8), ry = Math.max(c.h / 2, 8) * (c.h === c.w ? 0.8 : 1);
-    // "dense" vitreous haemorrhage is shaded darker than "mild" or "trace".
+    // "dense" vitreous hemorrhage is shaded darker than "mild" or "trace".
     const k = densityOf(c.f.attrs);
     let body = cloud(c, rx, ry, 5, 0.1 * k);
     // A few wisps so it reads as blood drifting in the gel, not a flat stain.
@@ -997,7 +997,7 @@
 
   G.weiss = function (c) {
     // Drawn just off the disc so the disc itself stays readable: below and nasal, clear of the
-    // inferotemporal rim where a disc haemorrhage is usually charted.
+    // inferotemporal rim where a disc hemorrhage is usually charted.
     const atDisc = Math.hypot(c.x - c.disc.x, c.y - c.disc.y) < 4;
     const s = c.eye === 'OS' ? -1 : 1;
     const x = atDisc ? c.x + s * 0.034 * c.R : c.x, y = atDisc ? c.y + 0.066 * c.R : c.y;

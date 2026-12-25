@@ -50,8 +50,8 @@ test('demo: flashes and floaters charts the tear, lattice and detachment in the 
   assert.match(r.assessment, /horseshoe tear/);
   assert.match(r.plan, /laser retinopexy/);
   assert.equal(r.followUp, '1 week');
-  const b = CH.summary.booking(r, today);
-  assert.ok(b && b.interval.days === 7, 'booking request for one week');
+  assert.equal(CH.summary.booking, undefined, 'the front desk booking request is gone');
+  assert.match(CH.summary.note(r, today), /FOLLOW-UP: 1 week$/m, 'note gives the follow-up with no booking week');
   assert.ok(CH.fundus.svg({ eye: 'OD', findings: r.findings, exam: r.eyes.OD }).includes('data-type="horseshoe_tear"'));
 });
 
@@ -69,7 +69,7 @@ test('demo: one week after laser carries the drawing forward and updates its sta
   assert.equal(st.record.followUp, '6 weeks');
 });
 
-test('demo: injection visit records drug, number, interval, OCT and a booking request', () => {
+test('demo: injection visit records drug, number, interval, OCT and follow-up', () => {
   fresh();
   CH.demo.load('injection', 'instant', today);
   const r = store.state.record;
@@ -86,8 +86,7 @@ test('demo: injection visit records drug, number, interval, OCT and a booking re
   assert.ok(findings('OS', 'fundus').some(f => f.type === 'drusen'), 'drusen drawn OS');
   assert.equal(r.followUp, '8 weeks');
   assert.equal(store.state.injHistory.length, 7);
-  const b = CH.summary.booking(r, today);
-  assert.match(b.line, /Eylea injection OD \(#9\)/);
+  assert.match(CH.summary.note(r, today), /FOLLOW-UP: 8 weeks$/m);
 });
 
 test('scratch that undoes the last charted utterance', () => {

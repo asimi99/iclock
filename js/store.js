@@ -137,9 +137,9 @@
     const f = {
       id: null, eye: src.eye, chart: def.chart, type: src.type,
       loc: Object.assign({}, EMPTY_LOC, src.loc || {}),
-      size: src.size ? { w: src.size.w, h: src.size.h == null ? null : src.size.h, unit: src.size.unit || (def.chart === 'fundus' ? 'DD' : 'mm') } : null,
+      size: src.size ? { w: src.size.w, h: src.size.h == null ? null : src.size.h, unit: src.size.unit || (def.chart === 'fundus' ? 'DD' : 'mm'), microns: src.size.microns } : null,
       attrs: Object.assign({}, src.attrs || {}),
-      note: src.note || '', text: src.text || '', how: how || 'voice',
+      called: src.called || null, note: src.note || '', text: src.text || '', how: how || 'voice',
     };
     if (f.loc.near) {   // "barrier laser around the tear": take the place of the latest matching finding in this eye
       const near = f.loc.near;
@@ -150,8 +150,9 @@
     }
     const dup = state.record.findings.find(x => x.eye === f.eye && x.type === f.type && sameLoc(x.loc, f.loc));
     if (dup) {
+      dup.called = f.called;
       if (f.size) dup.size = f.size;
-      Object.assign(dup.attrs, f.attrs);
+      CH.summary.addAttrs(dup.attrs, f.attrs);
       if (f.note && dup.note.indexOf(f.note) < 0) dup.note = (dup.note ? dup.note + ', ' : '') + f.note;
       state.lastFindingId = dup.id;
       return findingResult(dup, 'Updated');
@@ -213,7 +214,7 @@
       if (loc.clock != null && loc.quadrant == null) f.loc.quadrant = null;
     }
     if (patch.size) f.size = { w: patch.size.w, h: patch.size.h == null ? null : patch.size.h, unit: patch.size.unit };
-    if (patch.attrs) Object.assign(f.attrs, patch.attrs);
+    if (patch.attrs) CH.summary.addAttrs(f.attrs, patch.attrs);
     if (patch.note) f.note = (f.note ? f.note + ', ' : '') + patch.note;
     return findingResult(f, 'Updated');
   }
@@ -223,8 +224,8 @@
     const eyes = action.eye === 'OD' || action.eye === 'OS' ? [action.eye] : ['OD', 'OS'];
     const hits = state.record.findings.filter(f => eyes.indexOf(f.eye) >= 0 && (m.cat ? (CH.lesions[f.type] || {}).cat === m.cat : (m.types || []).indexOf(f.type) >= 0));
     if (!hits.length) return { kind: 'unparsed', label: action.text + ' (nothing on the chart to update)' };
-    hits.forEach(f => { Object.assign(f.attrs, action.set || {}); });
-    const st = action.set && action.set.status && CH.statuses[action.set.status] ? CH.statuses[action.set.status].label : 'updated';
+    hits.forEach(f => { CH.summary.addAttrs(f.attrs, action.set); });
+    const st = action.set && action.set.says ? action.set.says.join(', ') : action.set && action.set.status && CH.statuses[action.set.status] ? CH.statuses[action.set.status].label : 'updated';
     const what = hits.length === 1 ? CH.lesions[hits[0].type].label + ' ' + hits[0].eye : hits.length + ' findings';
     return { kind: 'update', ok: true, ids: hits.map(f => f.id), label: what + ' marked ' + st };
   }
@@ -237,6 +238,7 @@
       const chart = state.ctx.section === 'anterior' ? 'anterior' : state.ctx.section === 'fundus' ? 'fundus' : null;
       const before = state.record.findings.length;
       state.record.findings = state.record.findings.filter(f => (eye && f.eye !== eye) || (chart && f.chart !== chart));
+      state.record.undrawn = (state.record.undrawn || []).filter(f => (eye && f.eye !== eye) || (chart && f.chart !== chart));
       return { kind: 'command', ok: true, name, label: 'Cleared ' + (before - state.record.findings.length) + ' drawn findings' + (eye ? ' ' + eye : '') };
     }
     if (name === 'switch_eye') {
@@ -273,6 +275,9 @@
 
     const before = snapshot();
     const how = exp.used.length ? 'macro' : entry.source;
+    // "two tears at 10 and 2" is two tears, not two at each hour
+    const same = a => actions.filter(b => b.kind === 'finding' && b.finding && b.finding.type === a.finding.type && b.finding.eye === a.finding.eye).length;
+    actions.forEach(a => { if (a.kind === 'finding' && a.finding && a.finding.attrs && a.finding.attrs.count && same(a) > 1) a.finding = Object.assign({}, a.finding, { attrs: Object.assign({}, a.finding.attrs, { count: undefined }) }); });
     actions.forEach(a => {
       let r = null;
       if (a.kind === 'context') {
@@ -288,6 +293,16 @@
       else if (a.kind === 'unparsed' && a.text) r = { kind: 'unparsed', label: a.text, why: a.why || null };
       if (r) entry.results.push(r);
     });
+    // a finding with no mark on the diagram still goes in the note
+    if (!parsed.ctx || !parsed.ctx.capture) {
+      state.record.undrawn = state.record.undrawn || [];
+      const eyeNow = (parsed.ctx && parsed.ctx.eye) || state.ctx.eye, had = state.record.undrawn.length;
+      const un = CH.summary.undrawn(state.record.undrawn, exp.text, eyeNow).concat(CH.summary.suspected(state.record.undrawn, exp.text, state.ctx.eye || eyeNow));
+      if (un.length) {
+        entry.results = entry.results.filter(r => r.kind !== 'unparsed' || r.why === 'eye' || !un.some(x => String(r.label).toLowerCase().indexOf(x.name) >= 0));
+        un.forEach(x => entry.results.push(state.record.undrawn.length >= had ? { kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) } : { kind: 'command', ok: true, name: 'undrawn', label: 'Removed: ' + x.text }));
+      }
+    }
     if (!entry.results.length) entry.results.push({ kind: 'unparsed', label: heard });
 
     const after = snapshot();
@@ -305,6 +320,28 @@
     if (state.log.length > 400) state.log.splice(0, state.log.length - 400);
     persist();
     emit({ record: true, log: true, entry });
+    return entry;
+  };
+
+  store.removeUndrawn = function (item) {
+    const i = (state.record.undrawn || []).indexOf(item);
+    if (i < 0) return;
+    pushUndo(snapshot());
+    state.record.undrawn.splice(i, 1);
+    persist(); emit({ record: true });
+  };
+
+  /** Something heard and left off the drawing on purpose. It goes in the log so it is never dropped without a word. */
+  store.leaveOut = function (heard, list, source, eye) {
+    const entry = { id: 'u' + (++state.logSeq), heard, text: '', macros: [], corrected: [], source: source || 'typed', results: [], effects: [] };
+    // a suspected finding is written in the note in the words it was said in; the rest is only logged
+    const before = snapshot(), had = (state.record.undrawn = state.record.undrawn || []).length;
+    const un = CH.summary.suspected(state.record.undrawn, heard, eye === undefined ? state.ctx.eye : eye), added = state.record.undrawn.length >= had;
+    un.forEach(x => entry.results.push(added ? { kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) } : { kind: 'command', ok: true, name: 'undrawn', label: 'Removed: ' + x.text }));
+    list.filter(h => !un.some(x => h.toLowerCase().indexOf(x.name) >= 0 || x.name.indexOf(h.toLowerCase()) >= 0)).forEach(label => entry.results.push({ kind: 'unparsed', label, why: 'held' }));
+    if (un.length) pushUndo(before);
+    state.log.push(entry);
+    persist(); emit({ record: un.length > 0, log: true, entry });
     return entry;
   };
 
@@ -389,6 +426,7 @@
     rec.visit.date = CH.summary.fmtDate(today || new Date());
     rec.visit.examiner = prev.visit.examiner;
     rec.findings = clone(prev.findings).map(f => Object.assign(f, { how: 'carried' }));
+    rec.undrawn = clone(prev.undrawn || []);
     ['OD', 'OS'].forEach(eye => {
       rec.eyes[eye].rx = clone(prev.eyes[eye].rx);
       rec.eyes[eye].inj.interval = prev.eyes[eye].inj.interval;

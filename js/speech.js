@@ -1,6 +1,6 @@
 /* EyeClock — ears and voice.
  *
- * Wraps the browser's speech recogniser. Where Chrome offers on-device
+ * Wraps the browser's speech recognizer. Where Chrome offers on-device
  * recognition the audio never leaves the computer and the ophthalmic
  * vocabulary is boosted; otherwise Chrome sends audio to its cloud service,
  * and the app says so. Also: confirmation tones and spoken read-back, so the
@@ -13,7 +13,7 @@
   SP.supported = !!SR;
   const LANG = 'en-US';
 
-  /** Words worth biasing the recogniser toward: lesion names, zones, drugs. */
+  /** Words worth biasing the recognizer toward: lesion names, zones, drugs. */
   function vocabulary() {
     const set = new Set();
     Object.keys(CH.lesions).forEach(k => CH.lesions[k].say.slice(0, 3).forEach(p => { if (p.length > 3) set.add(p); }));
@@ -26,7 +26,7 @@
   }
 
   /**
-   * handlers: onInterim(text), onFinal(text), onState({ listening, engine, error })
+   * handlers: onInterim(text), onFinal(text, hearings best first), onState({ listening, engine, error })
    * engine is 'device' (audio stays on this computer), 'cloud' or 'none'.
    */
   SP.create = function (handlers) {
@@ -48,7 +48,7 @@
       r.continuous = true;
       r.interimResults = true;
       r.lang = LANG;
-      r.maxAlternatives = 1;
+      r.maxAlternatives = 5;
       if (local === 'available') {
         try { r.processLocally = true; engine = 'device'; } catch (e) { engine = 'cloud'; }
         if (usePhrases && root.SpeechRecognitionPhrase) {
@@ -63,7 +63,7 @@
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const res = e.results[i];
           const t = res[0] ? res[0].transcript : '';
-          if (res.isFinal) { if (t.trim() && h.onFinal) h.onFinal(t.trim()); }
+          if (res.isFinal) { if (t.trim() && h.onFinal) h.onFinal(t.trim(), Array.from(res, a => a.transcript.trim())); }
           else interim += t;
         }
         if (h.onInterim) h.onInterim(interim.trim());
@@ -152,14 +152,14 @@
 
   /* ── Read-back ──────────────────────────────────────────────────────────── */
   SP.canSpeak = !!(root.speechSynthesis && root.SpeechSynthesisUtterance);
-  SP.say = function (text, recogniser) {
+  SP.say = function (text, recognizer) {
     if (!SP.canSpeak || !text) return;
     try {
       root.speechSynthesis.cancel();
       const u = new root.SpeechSynthesisUtterance(text);
       u.rate = 1.15; u.lang = 'en-US';
       // keep the app from transcribing its own voice
-      if (recogniser) recogniser.mute(600 + text.length * 75);
+      if (recognizer) recognizer.mute(600 + text.length * 75);
       root.speechSynthesis.speak(u);
     } catch (e) { /* read-back is optional */ }
   };
