@@ -878,7 +878,7 @@
 
     function openFrame(i, id) {
       const s = S[i];
-      if (frame && frame.id === id) { frame.b = i + 1; mark(i, i + 1); return; }   // "PVD with Weiss ring": one finding
+      if (frame && frame.id === id && !(hasWhere(frame.m) && !withBefore(i) && !definiteBefore(i))) { frame.b = i + 1; mark(i, i + 1); return; }   // "PVD with Weiss ring": one finding
       if (frame && frame.correcting) {   // "horseshoe tear sorry operculated hole": the name is replaced, what was said about it stays
         Object.assign(frame, { id, b: i + 1, phrase: s.e.key, plural: !!s.e.plural, ambiguous: !s.e.lesion });
         ctx.section = L[id].chart; mark(i, i + 1); return;
@@ -895,6 +895,7 @@
       const m = pending || newMods(i);
       pending = null;
       if (/lamellar/.test(s.e.key)) say(m, 'lamellar');   // drawn as a macular hole, so the words must say which kind
+      if (id === 'macular_hole' && i > 1 && S[i - 1].k === 'num' && isW(S[i - 2], set('stage'))) { say(m, 'stage ' + S[i - 1].v); mark(i - 2, i); }
       // an extent word in the lesion's own name ("encircling buckle") still gives its extent
       const ext = s.e.words.map(w => PHRASES.get(w)).find(e => e && e.full);
       if (ext && !m.pos) m.pos = { type: 'full', soft: true, word: null, named: true };
@@ -983,7 +984,7 @@
       const m = fr.m, link = fr.link;
       if (link) {   // "lattice with atrophic holes inferotemporally": a place or an eye said once belongs to both
         // ... unless the other one has a place of its own: "PVD with a tear at 5", "VMT with a tear at 5"
-        const ownPlace = (x, from) => L[x.id].chart === 'fundus' && (L[x.id].at || L[x.id].geom === 'global') && (from.pos || from.quadrant);
+        const ownPlace = (x, from) => L[x.id].geom === 'level' || L[x.id].chart === 'fundus' && (L[x.id].at || L[x.id].geom === 'global') && (from.pos || from.quadrant);
         if (!hasWhere(m)) { if (!ownPlace(fr, link.m)) shareWhere(m, link.m); }
         else if (!hasWhere(link.m) && !ownPlace(link, m)) shareWhere(link.m, m);
         if (!fr.eye) fr.eye = link.eye;

@@ -75,6 +75,9 @@
         used = true;
         rest = rest.replace(nw[0], ' ').replace(new RegExp('\\b' + mw[0] + '\\b'), ' ').replace(new RegExp('\\b' + ew[0] + '\\b'), ' ').replace(/\b(?:deficit|over ?action|under ?action|limitation|limited|restriction|restricted|palsy|weakness|oa|ua|eye|grade)\b/g, ' ');
       }
+      // "6 LHT worse on right gaze": how much worse was not said, so the number stays where it was measured
+      var worse = rest.match(/\b(?:worse|worst|greater|greatest|increas\w*|more|bigger|larger)\s+(?:in|on|at|with|to)\s+(?:the\s+)?([a-z ]+)$/);
+      if (worse && /\d/.test(rest.slice(0, worse.index))) { rest = rest.slice(0, worse.index); m.missed.push(worse[0].trim()); }
       // position named in this clause (the first one found, longest phrases first)
       var here = null, at = Infinity;
       POSRE.forEach(function (p) { var k = rest.search(p[0]); if (k >= 0 && k < at && !(here && here.len > 0 && k === at)) { at = k; here = { key: p[1] }; } });

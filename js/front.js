@@ -24,7 +24,7 @@
     text = CH.plain ? CH.plain(text) : text;
     callouts(text).forEach(function (c) {
       // "no PCO", "no retained fragments": a negative is a statement, never a drawing. Split so "IOL centred, no PCO" still draws the implant.
-      var parts = c.split(/,|\band\b(?= no\b)/).map(function (s) { return s.trim(); }).filter(Boolean), drewAny = false, understood = false, leftover = [];
+      var parts = c.split(/,(?!\s*size\b)|\band\b(?= no\b)/).map(function (s) { return s.trim(); }).filter(Boolean), drewAny = false, understood = false, leftover = [];
       parts.forEach(function (p) {
         var neg = NEG.test(p.replace(/^(?:od|os|ou|right eye|left eye|both eyes)\s*[:,-]?\s*/i, '').toLowerCase());
         var r = parse(p, ctx), meant = false;

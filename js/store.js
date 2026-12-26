@@ -390,6 +390,8 @@
       state.record.undrawn.push(x);
       entry.results.push({ kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) });
     });
+    // "flat and attached", "normal": a normal exam is not something that was missed
+    if (entry.results.length > 1) entry.results = entry.results.filter(r => r.kind !== 'unparsed' || r.why || !CH.summary.fine(r.label));
     if (!entry.results.length) entry.results.push({ kind: 'unparsed', label: heard });
 
     const after = snapshot();
