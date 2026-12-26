@@ -30,6 +30,8 @@
     const parts = [];
     if (loc.full) parts.push('360°');
     else if (loc.clockFrom != null && loc.clockTo != null) parts.push('from ' + geo.fmtClock(loc.clockFrom) + ' to ' + geo.fmtClock(loc.clockTo));
+    // the quadrant and an hour: the hour is the more exact of the two
+    else if (loc.quadrant && loc.clock != null && Math.abs(loc.clock - geo.quadrantClock(f.eye, loc.quadrant)) > 0.01) parts.push(loc.quadrant + ' at ' + geo.fmtClock(loc.clock));
     else if (loc.quadrant) parts.push(loc.quadrant);
     else if (loc.clock != null) parts.push('at ' + geo.fmtClock(loc.clock));
 
@@ -178,7 +180,8 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'retinitis pigmentosa|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
+  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
+  S.noMark = NO_MARK_NAMES;
   const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar|mild|moderate|severe|very severe|early|intermediate|advanced|wet|dry|neovascular|high[ -]risk)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
   const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b(?:(?!\bbut\b)[^.,;])*$/i;
@@ -212,13 +215,16 @@
   const NOT_TODAY = /\b(?:no|not|without|denies|denied|mother|father|brother|sister|son|daughter|parents?|siblings?|family|relatives?|history of|previous(?:ly)?|last (?:visit|year)|if|when|warned|discussed|counsel+ed|risk of|rule out|return)\b[^.;\n]*$/i;
   const TAKEN_BACK = /^[\s.,;]*(?:scratch|undo|strike|delete|cancel|remove|never ?mind|ignore) ?(?:that|it)?\b/i;
   const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
-  let hedged = null, nothingNew = null;
+  let hedged = null, nothingNew = null, nothingAtAll = null;
   /** Add the suspected findings in a sentence to list, as undrawn() does. "Remove the possible tear" takes one off. */
   S.suspected = function (list, sentence, eye) {
     if (!CH.heard || !CH.heard.lesionRe) return [];
     hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
     nothingNew = nothingNew || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\\s+(?:(?:retinal|peripheral|subretinal)\\s+)?(?:' + CH.heard.lesionRe() + ')\\b(?:\\s*(?:,\\s*)?or\\s+(?:new\\s+)?(?:' + CH.heard.lesionRe() + ')\\b)*', 'gi');
-    return unmarked(list, sentence, eye, hedged, false).concat(unmarked(list, sentence, eye, nothingNew, true));
+    nothingAtAll = nothingAtAll || /\bno (?:(?:intraretinal|preretinal) )?(?:fluid|heme|hemorrhages?|blood|exudates?|edema)\b/gi;
+    return unmarked(list, sentence, eye, hedged, false).concat(unmarked(list, sentence, eye, nothingNew, true))
+      // beside a finding, "no fluid" is about that finding
+      .concat(CH.heard.hasLesion && CH.heard.hasLesion(sentence) ? [] : unmarked(list, sentence, eye, nothingAtAll, true));
   };
   function unmarked(list, sentence, eye, hedged, plain) {
     const s = String(sentence || '').replace(/\b(right|left) (?:i|high|hi)\b/gi, '$1 eye')

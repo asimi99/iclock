@@ -365,7 +365,11 @@
         else r = { kind: 'unparsed', why: 'charting', label: a.text || a.value };
       }
       else if (a.kind === 'field') r = setField(a.eye, a.path, a.value, a.mode, a.text, how);
-      else if (a.kind === 'amend') r = amend(a.patch || {}, a.text);
+      else if (a.kind === 'amend') {
+        // "OD tear at 11. OS flat": the other eye was named, so this is not about the last finding
+        const named = actions.filter(x => x.kind === 'context' && x.eye).map(x => x.eye).pop(), f = state.record.findings.find(x => x.id === state.lastFindingId);
+        r = named && named !== 'OU' && f && f.eye !== named ? { kind: 'unparsed', why: a.patch && a.patch.loc ? null : 'charting', label: a.text } : amend(a.patch || {}, a.text);
+      }
       else if (a.kind === 'update') r = update(a);
       else if (a.kind === 'command') r = command(a, entry.effects);
       else if (a.kind === 'unparsed' && a.text) r = { kind: 'unparsed', label: a.text, why: a.why || null };
@@ -555,6 +559,17 @@
     try { if (root.localStorage) { root.localStorage.removeItem(KEY); } } catch (e) { /* ignore */ }
     store.newRecord();
   };
+  /** The same page open twice: take up what the other one drew, so neither writes over it. */
+  if (root.addEventListener) root.addEventListener('storage', e => {
+    if (e.key !== KEY || state.demoOn) return;
+    const o = load(KEY);
+    if (!o || !o.record) return;
+    pushUndo(snapshot());
+    state.record = upgrade(o.record); state.log = [];
+    state.seq = state.record.findings.reduce((m, f) => Math.max(m, parseInt(String(f.id).slice(1), 10) || 0), state.seq);
+    if (!state.record.findings.some(f => f.id === state.selectedId)) state.selectedId = null;
+    emit({ record: true, log: true });
+  });
   store.resetProfile = function () { state.profile = Object.assign({ name: state.profile.name || '' }, CH.macros.starters()); store.saveProfile(); };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = CH;

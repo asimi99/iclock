@@ -7,6 +7,7 @@
   var CH = (root.CH = root.CH || {});
   var EYE = '(?:(?:the\\s+)?(?:right|left)\\s+eye|both\\s+eyes|O\\.?D\\.?|O\\.?S\\.?|O\\.?U\\.?|RE|LE)';
   var HOUR = "(?:1[0-2]|[1-9])(?::[0-5]\\d)?(?:\\s*o'?\\s?clock)?";
+  var HOURS;
   var LES = null, LESG = null;
   // every name a lesion goes by, in any part of the eye
   function lesion() {
@@ -30,6 +31,13 @@
       // "right disc pale", "the left macula is flat": the eye, then the part of it
       .replace(/\b(right|left)\s+(?=(?:optic\s+)?(?:disc|disk|nerve|macula|fovea|retina|vitreous|cornea|lens|iris|pupil|lid|conjunctiva)\b)/gi, '$1 eye ')
       .replace(/\b(sup|inf|temp|nas|approx|vs|assoc|bilat|mod|hem|vit)\.(?=\s+[a-z0-9(])/g, '$1')
+      .replace(/\bcd\s+(?:ratio\s+)?(?=0?\.\d)/gi, 'c/d ')
+      .replace(/\bPK\b/g, 'penetrating keratoplasty')
+      .replace(/\bin\s+either\s+eye\b/gi, 'in both eyes')
+      .replace(/\b(ST|IT|SN|IN)\s+(?=(?:[BH]R[VA]O|RD|RRD|CWS|HST|DBH|MAs?|NVE|SRF|SRH|PRH)\b)/g, function (m, q) { return { ST: 'superotemporal ', IT: 'inferotemporal ', SN: 'superonasal ', IN: 'inferonasal ' }[q]; })
+      .replace(/\b(pale|swollen|(?:o)?edematous|cupped|hyperemic|tilted)\s+(?:optic\s+)?(disc|disk|nerve)s?\b/gi, '$2 $1')
+      .replace(/\bno\s+view\s+(?:to|of|into)\s+(?:the\s+)?(?:fundus|retina|back|posterior\s+pole)\b/gi, 'no view')
+      .replace(/\b(?:sixth|6th|CN\s*(?:VI|6))\s+(?:cranial\s+)?nerve\s+palsy\b/gi, 'lateral rectus palsy')
       .replace(/\bw\/o\b\.?/gi, 'without').replace(/\bw\/(?=\s|[a-z])\s*/gi, 'with ')
       .replace(/\bmod\b\.?(?=\s+(?:n?pdr|cme|csme|erm|vh|vit|dry|wet|ns|nuclear|cataract|myop))/gi, 'moderate')
       .replace(/\bRP\b/g, 'retinitis pigmentosa').replace(/\bhemi[\s-]?(?:C?RVO|retinal vein occlusion)\b/gi, 'hemiretinal vein occlusion')
@@ -53,6 +61,10 @@
   function whether(t) {
     var L = lesion();
     return t
+      // the operation says what it was for, not what is there now
+      .replace(re('((?:\\bs\\/p|\\bstatus\\s+post|\\bpost)\\b[^.;,\\n]*?)\\s+for\\s+(?:an?\\s+)?(?:mac\\s+hole|macular?\\s+hole|' + L + ')\\b(?!\\s+(?:at|from|in)\\b)', 'gi'), '$1')
+      .replace(/\b(?:mac(?:ular)?\s+|retinal\s+)?hole\b(?:\s+(?:s\/p|status\s+post|after)\s+(?:repair|surgery|ppv|vitrectomy)\s*,?)?\s+(?:is\s+|now\s+|has\s+|remains\s+)*(?:closed|sealed\s+shut)\b/gi, 'closed macular hole')
+      .replace(re('\\b(?:pigmented|dark|elevated|flat)\\s+lesion\\s+((?:at|from)\\s+' + HOUR + ')\\s*[,:]\\s*((?:\\w+\\s+){0,2}?' + L + ')\\s+(?:vs|versus|or)\\.?\\s+((?:\\w+\\s+){0,2}?' + L + ')\\b', 'gi'), 'possible $2 vs $3 $1')
       .replace(re('\\b(no|without)\\s+(?:(?:obvious|visible|definite)\\s+)?(?:outer|inner)\\s+(?:(?:layer|leaf|wall|retinal)\\s+)?(?=' + L + '\\b)', 'gi'), '$1 ')
       // "lattice at 6 without holes": said the way every other negative is
       .replace(re('[\\s,]+without\\s+(?:any\\s+)?((?:(?:associated|obvious|subretinal|macular)\\s+)*' + L + '\\b)', 'gi'), ', no $1')
@@ -79,8 +91,11 @@
     return t
       // "melanoma at 4 OD, 8 by 10 mm": the eye goes first so the size sits beside its finding
       .replace(re('(\\bat\\s+' + HOUR + ')\\s+((?:in\\s+the\\s+)?' + EYE + ')\\s*,?\\s*(?=' + NUM + '\\s*(?:(?:by|x|\u00d7)\\s*' + NUM + '\\s*){0,2}' + U + '\\b)', 'gi'), '$2 $1, ')
-      // "8 by 10 by 3 mm": across, along, and thick
+      // "CWS x3": how many
+      .replace(re('\\b(' + lesion() + ')\\s*(?:x|\u00d7)\\s?([2-9])\\b(?!\\s*(?:mm|dd|x|by|\\d|\\.))', 'gi'), '$2 $1')
       .replace(re('(' + NUM + '\\s*(?:by|x|\u00d7)\\s*' + NUM + ')\\s*(?:by|x|\u00d7)\\s*(' + NUM + ')\\s*(' + U + ')\\b', 'gi'), '$1 $3, $2 $3 thick')
+      // thickness has no place on a flat drawing: listed on its own, after the finding
+      .replace(re('([^.;\\n]*?\\b' + lesion() + '\\b[^.;\\n]*?)[\\s,]+(?:and\\s+|with\\s+)?(' + NUM + ')\\s*(mm|microns?)\\s+(?:thick|high|tall|in\\s+height|in\\s+thickness)\\b([^.;\\n]*)', 'gi'), '$1$4. thickness $2 $3')
       .replace(re('(\\bat\\s+' + HOUR + ')\\s*,\\s*(?=' + NUM + '\\s*(?:(?:by|x|\u00d7)\\s*' + NUM + '\\s*)?' + U + '\\b)', 'gi'), function (m, at) { return at.replace(/\s*o'?\s?clock$/i, '') + " o'clock, size "; })
       // "tear at 11 with 2 disc diameters of fluid": the size of the fluid, not of the tear
       .replace(re('(\\bat\\s+' + HOUR + ')([^.;\\n]*?)[\\s,]+with\\s+(?:about\\s+)?(' + NUM + '|one|two|three|four)\\s*(' + U + ')\\s+(?:cuff\\s+)?of\\s+(?:surrounding\\s+)?(?:subretinal\\s+)?(?:fluid|srf)\\b', 'gi'), '$1$2. subretinal fluid $1, $3 $4')
@@ -105,12 +120,13 @@
     });
   }
 
+  var FIX = /\b(?:no|nope|sorry|actually|wait|i\s+mean(?:t)?|that'?s|that\s+(?:is|was)|it'?s|it\s+(?:is|was)|should\s+be|wrong|same|ditto|likewise|similarly|as\s+well|also|too|scratch|undo|switch|move|change|copy|erase|remove|delete)\b[\s,]*(?:(?:\w+\s+){0,3}(?:in|on|for|to|with|from)\s+)?(?:the\s+)?(?:right|left|both|other|OD|OS|OU)\b/i;
   // an instruction about what is already there, not a finding with its eye said last
   var ORDER = /\b(?:no|nope|sorry|actually|wait|i\s+mean(?:t)?|that'?s|that\s+(?:is|was)|it'?s|it\s+(?:is|was)|should\s+be|wrong|same|ditto|likewise|similarly|as\s+well|also|too|scratch|undo)\b[\s,]*(?:(?:in|on|for|to|with)\s+)?(?:the\s+)?(?:right|left|both|other|OD|OS|OU)\b|\b(?:switch|move|change|shift|copy|clear|erase|wipe|reset|empty|remove|delete|take|get\s+rid|put)\b/i;
   // parts of the eye and signs that are words beside the drawing, not marks on it
-  var PART = /\b(?:disc|disk|nerve|cup|macula|fovea|vessels?|periphery|retina|vitreous|cornea|lens|iris|chamber|ac|k|ns|psc|cells?|flare|pvr|ppa|tilted|amd|n?pdr|retinopathy|irf|csc|csr|myopic|degeneration)\b/i;
+  var PART = /\b(?:disc|disk|nerve|cup|macula|fovea|vessels?|periphery|retina|vitreous|cornea|lens|iris|chamber|ac|k|ns|psc|cells?|flare|pvr|ppa|tilted|amd|n?pdr|retinopathy|irma|beading|irf|csc|csr|myopic|degeneration)\b/i;
   var JOIN = /^[\s,]*(?:(?:and|but|while|whereas|then|also|plus)\b[\s,]*)*/i;
-  var HOURS = '(?:at\\s+|from\\s+)?' + HOUR + '(?:\\s*(?:-|\u2013|to|through)\\s*' + HOUR + ')?';
+  HOURS = '(?:at\\s+|from\\s+)?' + HOUR + '(?:\\s*(?:-|\u2013|to|through)\\s*' + HOUR + ')?';
   // the other eye named part way through, in shorthand or after its finding
   function mixed(s, at) {
     var L = lesion(), x, k;
@@ -149,14 +165,23 @@
   // "mild CME, moderate ERM": how bad or how big belongs to the finding it stands before
   function apart(s) {
     if (/\b(?:no|not|without|denies|possible|possibly|probable|suspected|query|vs|versus)\b/i.test(s)) return s;
-    return s.replace(re('\\b(' + '(?:n?pdr|(?:diabetic|proliferative)\\s+retinopathy)' + ')\\s*(?:,|with\\b)\\s*(?=(?:\\w+\\s+)?' + lesion() + '\\b)', 'gi'), '$1. ')
-      .replace(re('(\\b' + lesion() + '\\b[^.,;]*?)\\s*,\\s*(?:and\\s+)?(?=(?:(?:mild|moderate|severe|small|large|tiny|big|scattered|dense|diffuse|extensive|early|subtle|old|chronic|new|fresh)\\s+)+(?!(?:\\w+\\s+){0,3}(?:cuff|fluid|srf)\\b)(?:\\w+\\s+)?' + lesion() + '\\b)', 'gi'), '$1. ')
+    return s.replace(re('\\b(' + ((CH.summary && CH.summary.noMark) || 'n?pdr') + ')\\s*(?:,|with\\b)\\s*(?=(?!no\\b)[a-z]{3,})', 'gi'), '$1. ')
+      .replace(re('(\\b' + lesion() + '\\b[^.,;]*?)\\s*,\\s*(?:and\\s+)?(?=(?:(?:mild|moderate|severe|small|large|tiny|big|scattered|dense|diffuse|extensive|few|a\\s+few|several|multiple|many|occasional|rare|early|subtle|old|chronic|new|fresh)\\s+)+(?!(?:\\w+\\s+){0,3}(?:cuff|fluid|srf)\\b)(?:\\w+\\s+)?' + lesion() + '\\b)', 'gi'), '$1. ')
+      .replace(/\b(keratoplasty|corneal\s+graft)\s+with\s+(?=\d)/gi, '$1. ')
       .replace(/[\s,]+(?:with|and)\s+(?=fibrovascular\s+proliferation\b)/gi, '. ')
       .replace(/\s*,\s*(?=(?:attenuated|narrowed|tortuous)\s+(?:\w+\s+)?(?:vessels|arterioles|arteries|vasculature)\b)/gi, '. ');
   }
   // the eye said last in each part of a sentence: "macula flat OD, drusen OS"
   function eyes(s) {
     if (!s.trim()) return s;
+    var y = s.match(re('^\\s*(' + EYE + ')\\s+([^.;]*?\\b' + lesion() + '\\b)([^.;]*?)[\\s,]+(?:and\\s+|but\\s+)?(' + EYE + ')\\s*:?\\s*(?:has\\s+|with\\s+)?(?:the\\s+)?(?:same|similar|another|one)(?:\\s+(?:thing|finding|one|lesion))?\\s+(?:at\\s+|from\\s+)?(' + HOURS + ')\\s*$', 'i'));
+    // "OD horseshoe tear at 11, OS same at 1"
+    if (y && !re('(?:^|\\s)' + EYE + '(?:[\\s,]|$)').test(y[2] + y[3])) return y[1] + ' ' + y[2] + y[3] + '. ' + y[4] + ' ' + y[2].slice(y[2].lastIndexOf(',') + 1).trim() + ' ' + (/^(?:at|from)\b/i.test(y[5]) ? y[5] : (/-|\u2013|to/.test(y[5]) ? 'from ' : 'at ') + y[5]);
+    // each part opens with its own eye: "OD 2+ NS, 1+ PSC, OS PCIOL clear", "OD tear at 11, OS flat"
+    if (!FIX.test(s) && re('^\\s*' + EYE + '\\b', 'i').test(s)) {
+      s = s.replace(re('\\s*,\\s*(?:and\\s+|but\\s+|while\\s+)?(?=' + EYE + '\\s*:?\\s+(?!with\\b|and\\b|at\\b|from\\b|0?\\.\\d|\\d+(?:\\s*(?:-|to)\\s*\\d+)?\\s*(?:$|,))\\S)', 'g'), '. ');
+      if (/\.\s/.test(s)) return s.split(/(\.\s+)/).map(function (q, i) { return i % 2 ? q : eyes(q); }).join('');
+    }
     var R = eyeRe(), m, at = [];
     while ((m = R.exec(s))) { at.push({ start: m.index + m[1].length, end: m.index + m[0].length, eye: m[2] }); R.lastIndex = m.index + m[0].length; }
     if (!at.length) return s;
@@ -177,7 +202,7 @@
     if (ORDER.test(s)) return s;
     var mix = mixed(s, at); if (mix) return mix;
     var lead = s.slice(0, at[0].start).replace(JOIN, '').trim(), rest = s.slice(at[0].end);
-    if (at.length === 1 && lead && (!rest.trim() || (first(lead) < 0 && PART.test(lead) && /^\s*(?:,|with\b|w\/)/i.test(rest)))) return at[0].eye + ' ' + lead + rest;
+    if (at.length === 1 && lead && (!rest.trim() || (first(lead) < 0 && PART.test(lead) && /^\s*(?:,|with\b|w\/|(?:supero|infero)?(?:nasal|temporal)|superior|inferior|in\s+all)/i.test(rest)))) return at[0].eye + ' ' + lead + rest;
     // every part has its eye at the end
     if (at.length < 2 || !s.slice(0, at[0].start).replace(JOIN, '').trim()) return s;
     var chunks = [];

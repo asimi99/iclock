@@ -305,7 +305,7 @@
     const li = el('li', { class: 'latest' }), chips = el('div', { class: 'chips' }), macros = [].concat.apply([], batch.map(e => e.macros || []));
     if (macros.length) li.appendChild(el('span', { class: 'via', text: 'your phrase: ' + macros.join(', ') }));
     // as it stands now: a finding dragged since says its new place, one taken off is not listed
-    const was = all.filter(r => r.kind === 'finding'), drew = was.map(r => { const f = r.id && state.record.findings.find(x => x.id === r.id); return f ? Object.assign({}, r, { label: S.describe(f) }) : r.id ? null : r; }).filter(Boolean), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
+    const was = all.filter((r, i) => r.kind === 'finding' && !all.some((x, j) => j > i && x.kind === 'finding' && x.id && x.id === r.id)), drew = was.map(r => { const f = r.id && state.record.findings.find(x => x.id === r.id); return f ? Object.assign({}, r, { label: S.describe(f) }) : r.id ? null : r; }).filter(Boolean), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
     drew.slice(0, 5).forEach(r => chips.appendChild(chipFor(r)));
     if (drew.length > 5) chips.appendChild(el('span', { class: 'chip', text: 'and ' + (drew.length - 5) + ' more' }));
     other.forEach(r => chips.appendChild(chipFor(r)));
@@ -581,6 +581,10 @@
     // chart each finding as its sentence is finished, so the words and the drawing keep pace with each other
     // sentences read this way are one entry until Enter, so what was not understood in the first is still on screen after the second
     let midway = false;
+    // half a sentence survives a reload
+    const DRAFT = 'iclock.draft', keepDraft = () => { try { sessionStorage.setItem(DRAFT, $('#typeBox').value); } catch (e) { /* not kept */ } };
+    try { $('#typeBox').value = sessionStorage.getItem(DRAFT) || ''; } catch (e) { /* nothing kept */ }
+    window.addEventListener('pagehide', keepDraft);
     $('#typeBox').addEventListener('input', () => {
       // a sentence is finished when its period or semicolon is followed by a space, or by a new line ("0.3" is not an end)
       const box = $('#typeBox'), m = box.value.match(/^([\s\S]*(?:[.;]\s|\n))([^\n]*)$/);
@@ -594,7 +598,12 @@
     });
     $('#undoBtn').addEventListener('click', () => store.undo());
     $('#redoBtn').addEventListener('click', () => store.redo());
-    $$('#eyeInd button').forEach(b => b.addEventListener('click', () => store.setContext({ eye: b.dataset.eye })));
+    $$('#eyeInd button').forEach(b => b.addEventListener('click', () => {
+      store.setContext({ eye: b.dataset.eye });
+      // it had just asked which eye: that is the answer
+      const now = state.log[state.log.length - 1];
+      if (CH.drawOnly && $('#typeBox').value.trim() && now && now.results.some(r => r.why === 'eye')) $('#typeForm').requestSubmit();
+    }));
 
     const st = state.settings;
     $('#modeHands').checked = st.mode !== 'ptt'; $('#modePtt').checked = st.mode === 'ptt';
@@ -644,7 +653,7 @@
   /** Typing or talking during the demo ends it, and goes on with the person's own drawing. */
   function interruptDemo() {
     const had = finishDemo && finishDemo(true);
-    if (had) store.undo(); else store.clearDrawing();
+    if (!had) store.clearDrawing();
   }
   async function playDemo() {
     const btn = $('#demoBtn');
@@ -656,7 +665,8 @@
       if (over) return false;
       over = true; playing = false; hush(); caption(null); $('#interim').textContent = ''; btn.textContent = 'Play demo';
       const kept = store.endDemo(mine);
-      if (kept && !quiet) toast('Your drawing is kept', 8000, () => store.undo());
+      // the person's own drawing comes back by itself
+      if (kept) { store.undo(); state.redo = []; renderHeader(); if (!quiet) toast('Your drawing is back'); }
       return kept;
     };
     if (CH.modes) CH.modes.set('retina');
