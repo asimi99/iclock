@@ -904,10 +904,10 @@
 
   function showView(name) {
     $$('button[data-view]').forEach(b => b.setAttribute(b.closest('.tabs') ? 'aria-selected' : 'aria-pressed', String(b.dataset.view === name)));
-    if (CH.drawOnly) name = name === 'note' ? 'chart' : name === 'macros' ? 'settings' : name;
-    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name && !(CH.drawOnly && name === 'settings' && v.id === 'view-macros'); });
+    if (CH.drawOnly && name === 'note') name = 'chart';
+    $$('.view').forEach(v => { v.hidden = v.id !== 'view-' + name; });
     if (name === 'note') renderNote();
-    if (name === 'macros' || (CH.drawOnly && name === 'settings')) buildMacros();
+    if (name === 'macros') buildMacros();
     if (name === 'guide') buildGuide();
     if (name === 'findings') CH.buildFindings();
     document.body.setAttribute('data-view', name);
