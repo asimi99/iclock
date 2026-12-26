@@ -61,9 +61,9 @@
     yellow: '#e0a800',
     black: '#1c1917',
     orange: '#e2711d',
-    paper: '#fffdf8',
-    line: '#57534e',
-    faint: '#d6d3d1',
+    paper: '#fbfcfe',
+    line: '#465272',
+    faint: '#ccd5e8',
   };
 
   CH.colourCode = {

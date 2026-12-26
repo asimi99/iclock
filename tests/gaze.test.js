@@ -43,7 +43,7 @@ test('the chart draws cleanly, empty and full', () => {
 });
 test('laterality: the patient\'s right is on the page left', () => {
   const s = G.svg(G.parse('right gaze 25 ET'));
-  const cells = [...s.matchAll(/<rect x="([\d.]+)" y="([\d.]+)"[^>]*stroke="#57534e"/g)].map(x => +x[1]);
+  const cells = [...s.matchAll(/<rect x="([\d.]+)" y="([\d.]+)"[^>]*stroke="#465272"/g)].map(x => +x[1]);
   assert.equal(cells.length, 1); assert.ok(cells[0] < 100, 'right gaze cell is in the left column');
   assert.ok(s.indexOf('Patient\u2019s right') < s.indexOf('Patient\u2019s left'));
 });

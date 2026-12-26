@@ -1,8 +1,8 @@
-/* The Findings page: every drawing the tool can make, to go through with a doctor. Ticks and the notes box are kept
-   in this browser only. The pictures are made by the same code that draws the chart (tests/findings-pdf/site.py). */
+/* The Findings page: every drawing the tool can make, to go through with a doctor. Ticks are kept in this
+   browser only. The pictures are made by the same code that draws the chart (tests/findings-pdf/site.py). */
 (function () {
   'use strict';
-  var CH = window.CH, KEY = 'iclock.keep', NKEY = 'iclock.keep.notes', V = '?v=41';
+  var CH = window.CH, KEY = 'iclock.keep', V = '?v=42';
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
   var keep = {};
@@ -17,12 +17,9 @@
   function tick(id, name) {
     var c = el('input', { type: 'checkbox', 'aria-label': 'Keep ' + name, 'data-keep': id });
     c.checked = !!keep[id];
-    c.addEventListener('change', function () { if (c.checked) keep[id] = name; else delete keep[id]; write(KEY, JSON.stringify(keep)); count(); });
+    c.addEventListener('change', function () { if (c.checked) keep[id] = name; else delete keep[id]; write(KEY, JSON.stringify(keep)); });
     return c;
   }
-  var total;
-  function count() { var n = Object.keys(keep).length; if (total) total.textContent = n ? n + ' ticked' : ''; }
-
   var big;
   function enlarge(src, name) {
     if (!big) {
@@ -46,20 +43,8 @@
     var v = document.getElementById('view-findings');
     if (!v || v.childNodes.length) return;
     var d = CH.findingsList;
-    var copy = el('button', { type: 'button', text: 'Copy ticked list' });
-    total = el('span', { class: 'fl-count', role: 'status' });
-    var notes = el('textarea', { id: 'flNotes', rows: '4' });
-    notes.value = read(NKEY) || '';
-    notes.addEventListener('input', function () { write(NKEY, notes.value); });
-    copy.addEventListener('click', function () {
-      var t = Object.keys(keep).map(function (k) { return keep[k]; }).join('\n') + (notes.value.trim() ? '\n\nMissing or different:\n' + notes.value.trim() : '');
-      if (!t.trim()) { copy.textContent = 'Nothing ticked yet'; }
-      else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { copy.textContent = 'Copied'; }, function () { copy.textContent = 'Could not copy'; });
-      setTimeout(function () { copy.textContent = 'Copy ticked list'; }, 1600);
-    });
     v.appendChild(el('div', { class: 'view-head' }, [
-      el('div', {}, [el('h2', { text: 'Findings' }), el('p', { class: 'lede', text: 'Everything EyeClock can draw, and what to say to get it. Tick the ones to keep.' })]),
-      el('div', { class: 'btns' }, [total, copy])]));
+      el('div', {}, [el('h2', { text: 'Findings' }), el('p', { class: 'lede', text: 'Everything EyeClock can draw, and what to say to get it. Tick the ones to keep.' })])]));
     v.appendChild(group('Retina, ' + d.fundus.length + ' findings', d.fundus));
     v.appendChild(group('Anterior segment, ' + d.anterior.length + ' findings', d.anterior));
     var gz = el('section', { class: 'fl-group' }, [el('h3', { text: 'Eye movements' }),
@@ -67,7 +52,5 @@
       el('img', { class: 'fl-gaze', src: 'findings/gaze.jpg' + V, alt: 'Nine positions of gaze with measurements and versions', loading: 'lazy', width: 1100, height: 1130 }),
       el('p', { class: 'fine', text: '\u201cPrimary 30 ET and 5 RHT. Right gaze 25 ET. Left gaze 35 ET. RIO plus 2.\u201d' })]);
     v.appendChild(gz);
-    v.appendChild(el('section', { class: 'fl-group' }, [el('h3', {}, [el('label', { for: 'flNotes', text: 'Missing or should look different' })]), notes]));
-    count();
   };
 })();

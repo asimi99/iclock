@@ -137,7 +137,7 @@
   function isEmpty(m) { return !Object.keys(m.dev).length && !m.full && !MUSCLES.some(function (mu) { return m.vers.OD[mu] || m.vers.OS[mu]; }); }
 
   /* ── drawing ─────────────────────────────────────────────── */
-  var W = 440, H = 452, INK = '#1c1917', LINE = '#57534e', FAINT = '#d6d3d1', PAPER = '#fffdf8', BLUE = '#1d4ed8', RED = '#cf2a27';
+  var W = 440, H = 452, INK = '#1c1917', LINE = '#465272', FAINT = '#ccd5e8', PAPER = '#fbfcfe', BLUE = '#1d4ed8', RED = '#cf2a27';
   function n(x) { return Math.round(x * 100) / 100; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   var GX = { upRight: -1, up: 0, upLeft: 1, right: -1, primary: 0, left: 1, downRight: -1, down: 0, downLeft: 1 };   // page direction: patient's right is page left
@@ -184,7 +184,7 @@
     o += '<text x="' + n(cx) + '" y="' + n(cy - dy - 12) + '" font-size="10.5" font-weight="600" text-anchor="middle" fill="' + INK + '">' + eye + '</text>';
     MUSCLES.forEach(function (mu) {
       var p = P[mu], val = v[mu], x = cx + p[0], y = cy + p[1];
-      var txt = val ? (val > 0 ? '+' : '\u2212') + Math.abs(val) : full ? '0' : '', col = val > 0 ? BLUE : val < 0 ? RED : '#a8a29e';
+      var txt = val ? (val > 0 ? '+' : '\u2212') + Math.abs(val) : full ? '0' : '', col = val > 0 ? BLUE : val < 0 ? RED : '#94a0ba';
       o += '<circle cx="' + n(x) + '" cy="' + n(y) + '" r="10.5" fill="' + (val ? '#fff' : PAPER) + '" stroke="' + (val ? col : FAINT) + '" stroke-width="' + (val ? 1.4 : 0.9) + '"/>';
       if (txt) o += '<text x="' + n(x) + '" y="' + n(y + 3.8) + '" font-size="10.5" font-weight="600" text-anchor="middle" fill="' + col + '">' + txt + '</text>';
       var mid = p[1] === 0, lx = mid ? x + (p[0] < 0 ? -15 : 15) : x, ly = mid ? y + 2.8 : y + (p[1] < 0 ? -15 : 21);
