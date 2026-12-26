@@ -528,9 +528,9 @@
     const f = state.record.findings.find(x => x.id === id);
     if (!f) return;
     if (f.loc.clockFrom != null && f.loc.clockTo != null && !f.loc.full) {
-      const half = CH.geo.span(f.loc.clockFrom, f.loc.clockTo) / 2;
-      f.loc.clockFrom = CH.geo.normClock(clock - half);
-      f.loc.clockTo = CH.geo.normClock(clock + half);
+      const half = CH.geo.span(f.loc.clockFrom, f.loc.clockTo) / 2, q = h => CH.geo.normClock(Math.round(h * 4) / 4);
+      f.loc.clockFrom = q(clock - half);   // on the quarter hour, the same as a spot
+      f.loc.clockTo = CH.geo.normClock(f.loc.clockFrom + half * 2);
       f.loc.clock = null;
     } else f.loc.clock = Math.round(clock * 4) / 4;
     f.loc.r = r; f.loc.zone = null; f.loc.at = null; f.loc.ref = null; delete f.loc.refSide; f.loc.quadrant = null;

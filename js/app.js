@@ -518,6 +518,9 @@
     // it had just asked which eye, and this is only an eye: the answer goes with what was asked about
     const only = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+|in\s+)?(?:the\s+)?(right(?:\s+eye)?|left(?:\s+eye)?|both(?:\s+eyes)?|OD|OS|OU)\s*[.,]?\s*$/i), asked = only && whichEye();
     if (asked) { const e = only[1].toLowerCase(); return hearAll((/^(?:r|od)/.test(e) ? 'right eye ' : /^(?:l|os)/.test(e) ? 'left eye ' : 'both eyes ') + asked, source); }
+    // "OS clear all". "OS clear" on its own means nothing is wrong there
+    const wipe = CH.drawOnly && String(text).match(/^\s*(right eye|left eye|OD|OS)\s*[,:]?\s*(?:clear|erase|remove|delete)\s+(?:all|everything|it\s+all)\s*\.?\s*$/i);
+    if (wipe) text = 'clear the ' + (/^(?:r|od)/i.test(wipe[1]) ? 'right' : 'left') + ' eye';
     // it had just asked where, and this is only an hour or two
     const hrs = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+)?(?:at|from)?\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?)(?:\s*(?:-|\u2013|to)\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?))?\s*(?:o'?\s?clock)?\s*\.?\s*$/i);
     if (hrs) {

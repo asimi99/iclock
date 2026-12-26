@@ -1576,7 +1576,8 @@
       if (e && (e.field || e.drug || e.lesion || e.lesionCtx)) {
         const lid = (e.lesion || e.lesionCtx) ? pickLesion(e) : null;
         // "RPE tear", "iris tear": not a tear of the retina
-        if (lid && /^tears?$/.test(e.key) && i > 0 && /^(?:rpe|iris|zonular|conjunctival)$/.test(S[i - 1].w || (S[i - 1].e && S[i - 1].e.key) || '')) { closeFrame(); pending = null; i++; continue; }
+        if (lid && i > 0 && /holes?$/.test(e.key) && S[i - 1].w === 'closed') { closeFrame(); pending = null; i++; continue; }   // closed: listed in words
+        if (lid && /^tears?$/.test(e.key) && i > 0 && /^(?:rpe|iris|sphincter|zonular|conjunctival)$/.test(S[i - 1].w || (S[i - 1].e && S[i - 1].e.key) || '')) { closeFrame(); pending = null; i++; continue; }
         if (lid && !e.lesion && VAGUE.has(e.key) && garbled(i)) { closeFrame(); pending = null; i++; continue; }
         if (lid && (!(e.field || e.drug) || L[lid].chart === chartNow())) { openFrame(i, lid); i++; continue; }
         if (e.field || e.drug) { i = onField(i); continue; }
