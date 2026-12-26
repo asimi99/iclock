@@ -75,7 +75,7 @@
     F('OS', 'laser_scars', { clockFrom: 10, clockTo: 11, zone: 'ant_equator' }),
   ], { exam: { fundus: { cdr: '0.3' } } });
 
-  chart('status', 'Sealed horseshoe tear at 1 (laser ring); resolved dot-blot haemorrhage at 7; resolved lattice 4 to 5; sealed hole at 10', 'OD', [
+  chart('status', 'Sealed horseshoe tear at 1 (laser ring); resolved dot-blot hemorrhage at 7; resolved lattice 4 to 5; sealed hole at 10', 'OD', [
     F('OD', 'horseshoe_tear', { clock: 1, zone: 'ant_equator' }, { attrs: { status: 'sealed' } }),
     F('OD', 'dot_blot', { clock: 7, zone: 'mid_periphery' }, { size: { w: 2, h: null, unit: 'DD' }, attrs: { status: 'resolved' } }),
     F('OD', 'lattice', { clockFrom: 4, clockTo: 5, zone: 'ant_equator' }, { attrs: { status: 'resolved' } }),
@@ -126,7 +126,7 @@
     F('OS', 'rd', { full: true }, { attrs: { maculaOn: false } }),
     F('OS', 'giant_tear', { clockFrom: 10, clockTo: 2, zone: 'ant_equator' }),
   ]);
-  chart('pdr', 'Proliferative diabetic retinopathy: PRP, NVD, NVE, vitreous haemorrhage, TRD along the arcade', 'OD', [
+  chart('pdr', 'Proliferative diabetic retinopathy: PRP, NVD, NVE, vitreous hemorrhage, TRD along the arcade', 'OD', [
     F('OD', 'prp', {}),
     F('OD', 'nvd', {}),
     F('OD', 'nve', { clock: 10, zone: 'arcades' }),
@@ -136,7 +136,7 @@
   ]);
 
   /* ── Posterior pole (try ?only=pole-od,pole-os&zoom=120,120,200,200) ──── */
-  chart('pole-od', 'Posterior pole: disc haemorrhage at 7 (C/D 0.7), PVD, ERM, flame along the superotemporal arcade, cotton-wool spot', 'OD', [
+  chart('pole-od', 'Posterior pole: disc hemorrhage at 7 (C/D 0.7), PVD, ERM, flame along the superotemporal arcade, cotton-wool spot', 'OD', [
     F('OD', 'flame', { at: 'disc', clock: 7 }),
     F('OD', 'pvd', {}),
     F('OD', 'erm', {}),
@@ -144,7 +144,7 @@
     F('OD', 'cws', { clock: 1, zone: 'arcades' }),
     F('OD', 'exudates', { ref: { landmark: 'fovea', dist: 1.5, unit: 'DD', dir: 8 } }),
   ], { exam: { fundus: { cdr: '0.7' } } });
-  chart('pole-os', 'Posterior pole: NVD, CNV with subretinal haemorrhage 2 DD inferior to the fovea, drusen, macular hole', 'OS', [
+  chart('pole-os', 'Posterior pole: NVD, CNV with subretinal hemorrhage 2 DD inferior to the fovea, drusen, macular hole', 'OS', [
     F('OS', 'nvd', {}),
     F('OS', 'drusen', {}),
     F('OS', 'macular_hole', {}),
@@ -238,21 +238,21 @@
     F('OD', 'pigment', { clock: 10.2, zone: 'mid_periphery' }),
     F('OD', 'laser_scars', { clockFrom: 9.8, clockTo: 11.7, zone: 'ora' }),
   ]);
-  chart('rv-count', 'Spoken counts: blot haemorrhages "a few" at 1 and "numerous" at 4; microaneurysms "a few" at 8 and "numerous" at 10; exudates "several" at 6', 'OD', [
+  chart('rv-count', 'Spoken counts: blot hemorrhages "a few" at 1 and "numerous" at 4; microaneurysms "a few" at 8 and "numerous" at 10; exudates "several" at 6', 'OD', [
     F('OD', 'dot_blot', { clock: 1, zone: 'mid_periphery' }, { attrs: { count: 'a few' } }),
     F('OD', 'dot_blot', { clock: 4, zone: 'mid_periphery' }, { attrs: { count: 'numerous' } }),
     F('OD', 'microaneurysms', { clock: 8, zone: 'arcades' }, { attrs: { count: 'few' } }),
     F('OD', 'microaneurysms', { clock: 10, zone: 'arcades' }, { attrs: { count: 'numerous' } }),
     F('OD', 'exudates', { clock: 6, zone: 'arcades' }, { attrs: { count: 'several' } }),
   ]);
-  chart('rv-cues', 'Cues: sealed hole at 2; resolved naevus at 4; selected tear at 8; srf on the tear at 10; hole at 12 with no zone (assumed)', 'OS', [
+  chart('rv-cues', 'Cues: sealed hole at 2; resolved nevus at 4; selected tear at 8; srf on the tear at 10; hole at 12 with no zone (assumed)', 'OS', [
     F('OS', 'atrophic_hole', { clock: 2, zone: 'ant_equator' }, { attrs: { status: 'sealed' } }),
     F('OS', 'nevus', { clock: 4, zone: 'mid_periphery' }, { attrs: { status: 'resolved' } }),
     F('OS', 'horseshoe_tear', { clock: 8, zone: 'ant_equator' }, { id: 'rv-sel' }),
     F('OS', 'horseshoe_tear', { clock: 10, zone: 'ant_equator' }, { attrs: { srf: true } }),
     F('OS', 'atrophic_hole', { clock: 12 }),
   ], { selectedId: 'rv-sel' });
-  chart('rv-dense', 'Severity: trace vitreous haemorrhage at 2, dense vitreous haemorrhage at 6 (unstated in gallery 3); trace floaters at 10, dense asteroid at 8; pigmented lattice 12 to 1:30 beside plain lattice 4 to 5', 'OS', [
+  chart('rv-dense', 'Severity: trace vitreous hemorrhage at 2, dense vitreous hemorrhage at 6 (unstated in gallery 3); trace floaters at 10, dense asteroid at 8; pigmented lattice 12 to 1:30 beside plain lattice 4 to 5', 'OS', [
     F('OS', 'lattice', { clockFrom: 12, clockTo: 1.5, zone: 'ant_equator' }, { attrs: { pigmented: true } }),
     F('OS', 'lattice', { clockFrom: 4, clockTo: 5, zone: 'ant_equator' }),
     F('OS', 'vitreous_heme', { clock: 2, zone: 'mid_periphery' }, { attrs: { severity: 'trace' } }),
@@ -282,7 +282,7 @@
       ['retinoschisis', { clockFrom: 8, clockTo: 9.2, zone: 'equator' }],
       ['buckle', { clockFrom: 4.5, clockTo: 6.5, zone: 'equator' }],
     ]],
-    ['gal-heme', 'Gallery 3: haemorrhage, exudate, vessels', 'OD', [
+    ['gal-heme', 'Gallery 3: hemorrhage, exudate, vessels', 'OD', [
       ['dot_blot', { clock: 1, zone: 'mid_periphery' }],
       ['flame', { clock: 2.2, zone: 'arcades' }],
       ['preretinal_heme', { clock: 6, zone: 'arcades' }],
@@ -313,7 +313,7 @@
       ['drusen', { clock: 3, zone: 'mid_periphery' }],
       ['cnv', { clock: 1, zone: 'mid_periphery' }],
     ]],
-    ['gal-macula2', 'Gallery 6: macular hole and oedema, PRP, tamponade', 'OS', [
+    ['gal-macula2', 'Gallery 6: macular hole and edema, PRP, tamponade', 'OS', [
       ['prp', {}],
       ['macular_hole', {}],
       ['macular_edema', {}],

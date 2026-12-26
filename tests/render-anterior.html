@@ -125,7 +125,7 @@
       F('OD', 'epi_defect', { clock: 5, zone: 'paracentral' }, { size: mm(1.5) }),
       F('OD', 'hypopyon', {}, { size: mm(1) }),
     ]);
-    chart('trauma', 'Trauma: laceration, 2 mm hyphaema, foreign body with rust ring, subconjunctival haemorrhage temporally', 'OS', [
+    chart('trauma', 'Trauma: laceration, 2 mm hyphema, foreign body with rust ring, subconjunctival hemorrhage temporally', 'OS', [
       F('OS', 'laceration', { clock: 1.5, zone: 'midperipheral' }, { size: mm(4) }),
       F('OS', 'hyphema', {}, { size: mm(2) }),
       F('OS', 'foreign_body', { clock: 8, zone: 'paracentral' }),
@@ -160,7 +160,7 @@
       ['foreign_body', { clock: 12, zone: 'midperipheral' }],
       ['rust_ring', { clock: 9, zone: 'paracentral' }],
     ]],
-    'gallery-cornea-2': ['Cornea: oedema, endothelium, vessels, wounds', 'OD', [
+    'gallery-cornea-2': ['Cornea: edema, endothelium, vessels, wounds', 'OD', [
       ['corneal_edema', { zone: 'central' }],
       ['folds', { zone: 'central' }],
       ['kp', {}],
@@ -279,7 +279,7 @@
       F('OD', 'rubeosis', { full: true }),
       F('OD', 'kp', {}),
     ], { exam: exam({ 'pupil.size': '2mm', 'sle.ns': '1+' }) });
-    chart('busy', 'Busy eye: graft with oedema, folds, KP, hypopyon, injection, tube', 'OS', [
+    chart('busy', 'Busy eye: graft with edema, folds, KP, hypopyon, injection, tube', 'OS', [
       F('OS', 'graft', {}),
       F('OS', 'corneal_edema', {}),
       F('OS', 'folds', {}),
@@ -295,8 +295,8 @@
       F('OD', 'tube', {}),
       F('OD', 'band_k', {}),
     ];
-    chart('poly-states', 'Outlines of shaped lesions: 6 mm hyphaema resolved, pterygium sealed, tube selected, band', 'OD', lv, { selectedId: lv[2].id });
-    chart('total-level', 'Total hyphaema, 12 mm', 'OS', [
+    chart('poly-states', 'Outlines of shaped lesions: 6 mm hyphema resolved, pterygium sealed, tube selected, band', 'OD', lv, { selectedId: lv[2].id });
+    chart('total-level', 'Total hyphema, 12 mm', 'OS', [
       F('OS', 'hyphema', {}, { size: mm(12) }),
       F('OS', 'injection', { clockFrom: 1, clockTo: 5 }),
     ]);
@@ -323,7 +323,7 @@
     a = hoursOf('OS'); chart('rv-clock-os', 'Foreign body at every clock hour, peripheral cornea', 'OS', a.fs, { labels: a.labs, legend: false });
     a = quadsOf('OD'); chart('rv-quad-od', 'Quadrant words (N must be on the right)', 'OD', a.fs, { labels: a.labs, legend: false });
     a = quadsOf('OS'); chart('rv-quad-os', 'Quadrant words (N must be on the left)', 'OS', a.fs, { labels: a.labs, legend: false });
-    chart('rv-scale', '2 mm defect central (a sixth of the cornea); infiltrate 2 mm from the limbus at 3; naevus 2 mm from the limbus at 9 (conj: outside)', 'OD', [
+    chart('rv-scale', '2 mm defect central (a sixth of the cornea); infiltrate 2 mm from the limbus at 3; nevus 2 mm from the limbus at 9 (conj: outside)', 'OD', [
       F('OD', 'epi_defect', { zone: 'central' }, { size: mm(2) }),
       F('OD', 'infiltrate', { clock: 3, ref: { landmark: 'limbus', dist: 2, unit: 'mm', dir: null } }, { size: mm(1) }),
       F('OD', 'conj_nevus', { clock: 9, ref: { landmark: 'limbus', dist: 2, unit: 'mm', dir: null } }, { size: mm(1) }),
@@ -341,14 +341,14 @@
     ]);
 
     group('Review 4: levels', only ? 1 : 3);
-    chart('rv-level-2-1', 'Hyphaema 2 mm with hypopyon 1 mm', 'OD', [F('OD', 'hyphema', {}, { size: mm(2) }), F('OD', 'hypopyon', {}, { size: mm(1) })]);
-    chart('rv-level-tie', 'Hyphaema and hypopyon, both 1 mm (nothing said)', 'OD', [F('OD', 'hyphema', {}), F('OD', 'hypopyon', {})]);
-    chart('rv-level-1-3', 'Hypopyon 3 mm with hyphaema 1 mm, selected', 'OS', (a = [F('OS', 'hypopyon', {}, { size: mm(3) }), F('OS', 'hyphema', {}, { size: mm(1) })]), { selectedId: a[1].id });
-    chart('rv-level-half', 'Hyphaema 5.75 mm (half chamber), 5 mm pupil', 'OD', [F('OD', 'hyphema', {}, { size: mm(5.75) })], { exam: exam({ 'pupil.size': '5' }) });
+    chart('rv-level-2-1', 'Hyphema 2 mm with hypopyon 1 mm', 'OD', [F('OD', 'hyphema', {}, { size: mm(2) }), F('OD', 'hypopyon', {}, { size: mm(1) })]);
+    chart('rv-level-tie', 'Hyphema and hypopyon, both 1 mm (nothing said)', 'OD', [F('OD', 'hyphema', {}), F('OD', 'hypopyon', {})]);
+    chart('rv-level-1-3', 'Hypopyon 3 mm with hyphema 1 mm, selected', 'OS', (a = [F('OS', 'hypopyon', {}, { size: mm(3) }), F('OS', 'hyphema', {}, { size: mm(1) })]), { selectedId: a[1].id });
+    chart('rv-level-half', 'Hyphema 5.75 mm (half chamber), 5 mm pupil', 'OD', [F('OD', 'hyphema', {}, { size: mm(5.75) })], { exam: exam({ 'pupil.size': '5' }) });
     chart('rv-level-tiny', 'Hypopyon 0.3 mm', 'OD', [F('OD', 'hypopyon', {}, { size: mm(0.3) })]);
-    chart('rv-level-8', 'Hyphaema 8 mm with hypopyon 8 mm (mixed: striped)', 'OS', [F('OS', 'hyphema', {}, { size: mm(8) }), F('OS', 'hypopyon', {}, { size: mm(8) })]);
-    chart('rv-level-near', 'Hypopyon 2 mm with hyphaema 1.6 mm (mixed: striped)', 'OD', [F('OD', 'hypopyon', {}, { size: mm(2) }), F('OD', 'hyphema', {}, { size: mm(1.6) })]);
-    chart('rv-level-res', 'Resolved hyphaema 1 mm with hypopyon 1 mm (faded stripes)', 'OS', [F('OS', 'hyphema', {}, { size: mm(1), attrs: { status: 'resolved' } }), F('OS', 'hypopyon', {}, { size: mm(1) })]);
+    chart('rv-level-8', 'Hyphema 8 mm with hypopyon 8 mm (mixed: striped)', 'OS', [F('OS', 'hyphema', {}, { size: mm(8) }), F('OS', 'hypopyon', {}, { size: mm(8) })]);
+    chart('rv-level-near', 'Hypopyon 2 mm with hyphema 1.6 mm (mixed: striped)', 'OD', [F('OD', 'hypopyon', {}, { size: mm(2) }), F('OD', 'hyphema', {}, { size: mm(1.6) })]);
+    chart('rv-level-res', 'Resolved hyphema 1 mm with hypopyon 1 mm (faded stripes)', 'OS', [F('OS', 'hyphema', {}, { size: mm(1), attrs: { status: 'resolved' } }), F('OS', 'hypopyon', {}, { size: mm(1) })]);
 
     group('Review 5: arcs', only ? 1 : 3);
     chart('rv-pannus', 'Pannus from 10 to 2', 'OD', [F('OD', 'corneal_nv', { clockFrom: 10, clockTo: 2 })]);
