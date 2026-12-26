@@ -312,6 +312,7 @@
     all.filter(r => r.kind === 'unparsed').forEach(r => {
       const t = String(r.label || r.heard).trim();
       if (r.why === 'eye') { if (!miss.some(m => m.eye)) miss.push({ eye: true, text: 'which eye?' }); } else if (r.why === 'held') miss.push({ text: 'not drawn, unsure or not from today: ' + t });
+      else if (r.why === 'left') miss.push({ t, text: 'not drawn: ' + t });
       else if (r.why === 'charting') { if (plain.indexOf(t) < 0) plain.push(t); }
       else if (S.fine(t)) { if (plain.indexOf(t) < 0) plain.push(t); }
       else if (!SMALL.test(t) && !miss.some(m => m.t === t)) miss.push({ t, text: 'not understood: ' + t });
@@ -487,6 +488,7 @@
     if (opts.sound && st.readBack && ok.length) CH.speech.say(ok.slice(0, 2).map(S.speak).filter(Boolean).join('. ') + (ok.length > 2 ? ', and ' + (ok.length - 2) + ' more' : ''), recog);
     if (st.follow && ok.length && !$('#view-chart').hidden) {
       if (CH.drawOnly) {
+        if (entry.source !== 'voice' && entry.source !== 'demo') return;   // someone typing keeps the box in front of them
         const at = ok.find(r => r.kind === 'finding'), card = at && document.querySelector('.chart-card[data-eye="' + at.eye + '"][data-chart="' + at.chart + '"] .chart-wrap');
         if (card && window.innerWidth <= 760) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return;
@@ -513,6 +515,7 @@
     const eye = state.ctx.eye;
     plan.parts.forEach(p => hear(p, source));
     if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye, plan.held.said); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
+    if (CH.drawOnly && !(state.ctx && state.ctx.capture)) store.reportUnheard(text);
     return plan;
   }
 

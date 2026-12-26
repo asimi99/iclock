@@ -451,6 +451,17 @@
     persist(); emit({ record: true });
   };
 
+  /** Findings named in the last thing said that came out nowhere: said back, so nothing goes without a word. */
+  store.reportUnheard = function (text) {
+    const last = state.log[state.log.length - 1];
+    if (!last || !CH.unheard) return;
+    const rs = [].concat.apply([], state.log.filter(e => e === last || (e.batch && e.batch === last.batch)).map(e => e.results));
+    const gone = CH.unheard(text, rs.filter(r => r.finding).map(r => r.finding.type), rs.map(r => r.label || '').join(' ; '));
+    if (!gone.length) return;
+    last.results = last.results.filter(r => !(r.kind === 'unparsed' && r.label === last.heard)).concat(gone.map(label => ({ kind: 'unparsed', why: 'left', label })));
+    persist(); emit({ log: true });
+  };
+
   /** Something heard and left off the drawing on purpose. It goes in the log so it is never dropped without a word. */
   store.leaveOut = function (heard, list, source, eye, plain) {
     const entry = { id: 'u' + (++state.logSeq), batch: state.batch, heard, text: '', macros: [], corrected: [], source: source || 'typed', results: [], effects: [] };

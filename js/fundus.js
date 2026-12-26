@@ -945,6 +945,10 @@
     const pts = blobPts(c.x, c.y, rx, ry, c.rnd, 9, 0.2);
     const d = smooth(pts, true), black = ink('black');
     const pale = !c.fillKey || c.fillKey === 'black';
+    if (c.spare) {   // atrophy round a fovea that is still there: a ring, with nothing drawn on the fovea
+      const hole = smooth(blobPts(c.x, c.y, rx * 0.42, ry * 0.42, c.rnd, 7, 0.12), true);
+      return { body: '<path d="' + d + ' ' + hole + '" fill-rule="evenodd" fill="' + ink('paper') + '" stroke="none"/><path d="' + d + ' ' + hole + '" fill-rule="evenodd" fill="' + c.fill + '" fill-opacity="0.26" stroke="' + (c.stroke || black) + '" stroke-width="1.5" stroke-linejoin="round"/>', fp: fpCircle(c.x, c.y, Math.max(rx, ry) * 1.16) };
+    }
     let body = '<path d="' + d + '" fill="' + ink('paper') + '" stroke="none"/>';
     if (!pale) body += '<path d="' + d + '" fill="' + c.fill + '" fill-opacity="0.26" stroke="none"/>';
     body += '<path d="' + d + '" fill="none" stroke="' + (c.stroke || black) + '" stroke-width="1.5" stroke-linejoin="round"/>';
@@ -1530,6 +1534,7 @@
     if (!g || g.placed === false || !isNum(g.x) || !isNum(g.y)) return null;
     const c = makeCtx(f, def, g, eye);
     const glyph = def && def.glyph;
+    c.spare = f.type === 'ga' && ((f.attrs && f.attrs.says) || []).indexOf('sparing the fovea') >= 0;
     const fn = glyph && Object.prototype.hasOwnProperty.call(G, glyph) ? G[glyph] : fallbackGlyph;
     const res = fn(c);
     const fp = res.fp;

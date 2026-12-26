@@ -19,7 +19,7 @@
     if (CH.store.state.selectedId) CH.store.select(null);
     var rows = ['fundus', 'anterior'].map(function (chart) {
       return ['OD', 'OS'].map(function (eye) {
-        var list = rec.findings.filter(function (f) { return f.eye === eye && f.chart === chart; }).map(function (f, i) { return (i + 1) + '  ' + CH.summary.describe(f); });
+        var list = rec.findings.filter(function (f) { return f.eye === eye && f.chart === chart; }).map(function (f, i) { var c = CH.summary.caveat(f, CH.geo.resolve(f, CH.store.pupilRadius(eye))); return (i + 1) + '  ' + CH.summary.describe(f) + (c ? ' (' + c + ')' : ''); });
         (rec.undrawn || []).forEach(function (u) { if (u.eye === eye && u.chart === chart) list.push('\u2013  ' + CH.summary.undrawnLine(u)); });
         var cup = chart === 'fundus' && rec.eyes[eye].fundus.cdr; if (cup) list.push('\u2013  Cup to disc ' + cup);
         return { eye: eye, svg: document.querySelector('svg.chart[data-eye="' + eye + '"][data-chart="' + chart + '"]'), list: list };

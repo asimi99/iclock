@@ -180,7 +180,7 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
+  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|peeled membrane|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
   S.noMark = NO_MARK_NAMES;
   const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar|mild|moderate|severe|very severe|early|intermediate|advanced|wet|dry|neovascular|high[ -]risk)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
@@ -257,8 +257,10 @@
     return done;
   }
   /* Short forms that were typed or said in small letters. */
-  const ACRO = s => String(s).replace(/\b(?:srf|irf|rd|rrd|trd|nvi|nvd|nve|nv|pvr|ppa|amd|irma|npdr|pdr|srh|pvd|hst|ac|iol|pco|csc|csr|rpe|k|od|os|ou)\b/gi, x => x.toUpperCase());
+  const ACRO = s => String(s).replace(/\b(?:srf|irf|rd|rrd|trd|nvi|nvd|nve|nv|pvr|ppa|amd|irma|npdr|pdr|srh|pvd|hst|cnv|cme|dme|csme|ga|erm|ped|vmt|chrpe|ac|iol|pco|csc|csr|rpe|k|od|os|ou)\b/gi, x => x.toUpperCase());
   S.undrawnLine = it => ACRO(undrawnText(it));
+  /** What the drawing had to assume about a finding, for a picture that travels without the screen. */
+  S.caveat = (f, g) => [S.drawnAs(f)].concat(!g || g.placed ? [] : ['not drawn'], g && g.placed && (g.assumed || []).indexOf('zone') >= 0 ? ['distance from centre assumed'] : [], g && g.placed && (g.assumed || []).indexOf('clock') >= 0 ? ['clock hour assumed'] : []).filter(Boolean).join(', ');
   const undrawnText = it => it.ruledOut ? cap(it.text).replace(/\bpvr\b/g, 'PVR') : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
   /* Words about the exam that have no mark: "disc pale", "no holes", "NS 2+". What is worth listing beside the drawing comes
      back as { text, plain }, plain when it says something is absent. A normal exam, and anything else, comes back as null. */
