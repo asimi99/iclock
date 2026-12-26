@@ -537,6 +537,7 @@
     let at = loc.at || null;
     let pt = null;
     const zone = loc.zone ? CH.zones.fundus[loc.zone] : null;
+    if (loc.ref && loc.ref.assumed && assumed.indexOf('zone') < 0) assumed.push('zone');
     if (typeof loc.r === 'number') r = loc.r;
     else if (loc.ref && (loc.ref.landmark === 'ora' || loc.ref.landmark === 'equator')) {
       const base = loc.ref.landmark === 'ora' ? FU.R_ORA : FU.R_EQ;

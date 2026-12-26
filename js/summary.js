@@ -35,7 +35,7 @@
 
     const ref = loc.ref;
     if (ref && ref.landmark) {
-      const d = ref.dist != null ? num(ref.dist) + ' ' + unitLabel(ref.unit) + ' ' : '';
+      const d = ref.dist != null && !ref.assumed ? num(ref.dist) + ' ' + unitLabel(ref.unit) + ' ' : '';
       if (ref.landmark === 'limbus') parts.push(d + (ref.dir === 'outside' || ref.dir === 'posterior' ? 'posterior to the limbus' : 'from the limbus'));
       else if (ref.landmark === 'ora' || ref.landmark === 'equator') parts.push(d + (ref.dir === 'anterior' ? 'anterior' : 'posterior') + ' to the ' + ref.landmark);
       else {
@@ -178,7 +178,7 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'retinitis pigmentosa|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
+  const NO_MARK_NAMES = 'retinitis pigmentosa|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel';
   const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar|mild|moderate|severe|very severe|early|intermediate|advanced|wet|dry|neovascular|high[ -]risk)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
   const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b(?:(?!\bbut\b)[^.,;])*$/i;
@@ -251,7 +251,7 @@
     return done;
   }
   /* Short forms that were typed or said in small letters. */
-  const ACRO = s => String(s).replace(/\b(?:srf|irf|rd|rrd|trd|nvi|nvd|nve|nv|pvr|ppa|amd|npdr|pdr|srh|pvd|hst|ac|iol|pco|csc|csr|rpe|k|od|os|ou)\b/gi, x => x.toUpperCase());
+  const ACRO = s => String(s).replace(/\b(?:srf|irf|rd|rrd|trd|nvi|nvd|nve|nv|pvr|ppa|amd|irma|npdr|pdr|srh|pvd|hst|ac|iol|pco|csc|csr|rpe|k|od|os|ou)\b/gi, x => x.toUpperCase());
   S.undrawnLine = it => ACRO(undrawnText(it));
   const undrawnText = it => it.ruledOut ? cap(it.text).replace(/\bpvr\b/g, 'PVR') : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
   /* Words about the exam that have no mark: "disc pale", "no holes", "NS 2+". What is worth listing beside the drawing comes

@@ -21,6 +21,7 @@
       return ['OD', 'OS'].map(function (eye) {
         var list = rec.findings.filter(function (f) { return f.eye === eye && f.chart === chart; }).map(function (f, i) { return (i + 1) + '  ' + CH.summary.describe(f); });
         (rec.undrawn || []).forEach(function (u) { if (u.eye === eye && u.chart === chart) list.push('\u2013  ' + CH.summary.undrawnLine(u)); });
+        var cup = chart === 'fundus' && rec.eyes[eye].fundus.cdr; if (cup) list.push('\u2013  Cup to disc ' + cup);
         return { eye: eye, svg: document.querySelector('svg.chart[data-eye="' + eye + '"][data-chart="' + chart + '"]'), list: list };
       });
     }).filter(function (r) { return r[0].list.length || r[1].list.length; });
@@ -69,7 +70,11 @@
     // the answer to the last line, and what can be done about it, share the row under the box
     var row = el('div', { class: 'under' }); $('#log').parentNode.insertBefore(row, $('#log')); row.appendChild($('#log'));
     row.appendChild(el('div', { class: 'foot' }, [$('#undoBtn'), $('#redoBtn'),
-      button('Clear', 'clearDrawing', function () { CH.store.clearDrawing(); }),
+      button('Clear', 'clearDrawing', function () {
+        // the view that is not on screen is cleared as well, so say so
+        var here = CH.modes.get() === 'front' ? 'anterior' : 'fundus', r = CH.store.state.record, hidden = r.findings.concat(r.undrawn || []).some(function (f) { return f.chart !== here; });
+        CH.store.clearDrawing(); if (hidden) CH.toast('Retina and Anterior segment cleared', 8000, function () { CH.store.undo(); });
+      }),
       button('Save image', 'saveImage', CH.savePicture)]));
     // settings: listening, the doctor's own phrases, and what to say
     var set = $('#view-settings'), old = $('#settings');

@@ -235,6 +235,10 @@
     const name = action.name;
     const def = CH.commands[name];
     if (name === 'clear_drawing') {
+      if (store.drawOnly && !/\b(?:right|left|od|os)\b/i.test(action.text || '')) {   // the drawing is the whole page here
+        state.record.findings = []; state.record.undrawn = []; state.record.eyes = schema.emptyRecord().eyes;
+        return { kind: 'command', ok: true, name, label: 'Cleared' };
+      }
       const eye = state.ctx.eye === 'OD' || state.ctx.eye === 'OS' ? state.ctx.eye : null;
       const chart = state.ctx.section === 'anterior' ? 'anterior' : state.ctx.section === 'fundus' ? 'fundus' : null;
       const before = state.record.findings.length;
@@ -261,7 +265,7 @@
   store.newBatch = function () { state.batch = (state.batch || 0) + 1; };
   /** The demo draws over the page without being saved, and hands back what was there. */
   store.beginDemo = function () {
-    const had = state.record.findings.length || (state.record.undrawn || []).length;
+    const had = store.hasDrawing();
     const mine = { snap: had ? snapshot() : null, undo: state.undo.slice() };
     state.demoOn = true;
     return mine;
@@ -273,8 +277,10 @@
     emit({ record: true });
     return true;
   };
+  /** Anything on the page: a finding, a line beside the drawing, or a cup drawn in the disc. */
+  store.hasDrawing = () => !!(state.record.findings.length || (state.record.undrawn || []).length || ['OD', 'OS'].some(e => DRAWN_FIELDS.some(p => schema.get(state.record.eyes[e], p))));
   store.clearDrawing = function () {
-    if (!state.record.findings.length && !(state.record.undrawn || []).length) return;
+    if (!store.hasDrawing()) return;
     pushUndo(snapshot());
     const eyes = schema.emptyRecord().eyes;
     state.record.findings = []; state.record.undrawn = []; state.record.eyes = eyes;

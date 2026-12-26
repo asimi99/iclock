@@ -52,5 +52,6 @@ test('versions said the other way round', () => {
   for (const [t, eye, mu, n] of [['-2 abduction deficit OS', 'OS', 'LR', -2], ['OD adduction -1', 'OD', 'MR', -1], ['OS LR -2', 'OS', 'LR', -2], ['overaction of the IO 2+ OD', 'OD', 'IO', 2], ['IO overaction 2+ right eye', 'OD', 'IO', 2], ['limitation of abduction 3 in the left eye'.replace(' 3', ' -3'), 'OS', 'LR', -3]]) {
     const m = G.parse(t); assert.equal(m.vers[eye][mu], n, t); assert.deepEqual(m.missed, [], t); assert.equal(Object.keys(m.vers[eye === 'OD' ? 'OS' : 'OD']).length, 0, t);
   }
+  const e = G.parse('-2 elevation in adduction left eye'); assert.equal(Object.keys(e.vers.OS).length, 0); assert.equal(e.missed.length, 1);
   assert.equal(G.parse('right LR palsy').missed.length, 1);   // no amount given: said back, not guessed
 });

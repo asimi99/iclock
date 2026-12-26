@@ -586,7 +586,7 @@
       if (e.quadrant) {
         if (isW(S[i + 1], TO_OF_FROM)) {
           const lm = landmarkAt(S, i + 2);
-          if (lm && (lm.lm === 'disc' || lm.lm === 'fovea')) return { kind: 'ref', val: { landmark: lm.lm, dist: 1, unit: 'DD', dir: null, dirQ: e.quadrant }, end: lm.end };
+          if (lm && (lm.lm === 'disc' || lm.lm === 'fovea')) return { kind: 'ref', val: { landmark: lm.lm, dist: 1, unit: 'DD', dir: null, dirQ: e.quadrant, assumed: true }, end: lm.end };
         }
         return { kind: 'quadrant', val: e.quadrant, end: i + 1 };
       }
@@ -944,6 +944,7 @@
       if (m.zone) loc.zone = (def.chart === 'anterior' ? m.zone.a : m.zone.f) || null;
       if (m.ref) {
         const r = { landmark: m.ref.landmark, dist: m.ref.dist, unit: m.ref.unit, dir: m.ref.dir == null ? null : m.ref.dir };
+        if (m.ref.assumed) r.assumed = true;   // "temporal to the macula": how far was not said
         if (m.ref.dirQ) r.dir = geo.quadrantClock(eye, m.ref.dirQ);
         loc.ref = r;
       }

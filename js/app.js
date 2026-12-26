@@ -205,14 +205,30 @@
   const FLAG = { zone: 'distance from centre assumed', clock: 'clock hour assumed', extent: 'extent assumed', percent: 'fill not stated' };
   const HOW = { carried: 'from last visit', moved: 'moved by hand', macro: 'from your phrase', demo: '', typed: '', voice: '' };
 
+  /** Moving a finding from its line in the list: left and right go round the clock, up and down go out and in. */
+  function nudge(e, f, g) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); store.select(state.selectedId === f.id ? null : f.id); return; }
+    const round = { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key] || 0, out = { ArrowUp: 0.03, ArrowDown: -0.03 }[e.key] || 0;
+    if (!round && !out || !g.placed || !store.movable(f)) return;
+    e.preventDefault();
+    const l = f.loc, mid = l.clockFrom != null && l.clockTo != null ? l.clockFrom + CH.geo.span(l.clockFrom, l.clockTo) / 2 : g.clock != null ? g.clock : 12;
+    const max = f.chart === 'fundus' ? 0.985 : CH.ANTERIOR.R_MAX;
+    if (state.selectedId !== f.id) store.select(f.id);
+    store.checkpoint();
+    store.moveFinding(f.id, CH.geo.normClock(mid + round), Math.max(0.03, Math.min(max, (g.r || 0) + out)), true);
+  }
+
   function renderLegends() {
     const rec = state.record;
+    // the list is drawn again after every change: keep the keyboard where it was
+    const at = document.activeElement && document.activeElement.closest && document.activeElement.closest('.legend li[data-id]'), back = at && document.activeElement.getAttribute('role') === 'button' ? at.dataset.id : null;
     $$('.legend').forEach(ol => {
       const eye = ol.dataset.eye, chart = ol.dataset.chart;
       const fs = findingsFor(rec, eye, chart);
       ol.innerHTML = '';
       const un = (rec.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
-      if (!fs.length) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn' }));
+      const cup = chart === 'fundus' && CH.drawOnly && rec.eyes[eye].fundus.cdr;
+      if (!fs.length && !cup) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn' }));
       fs.forEach((f, i) => {
         const g = geo.resolve(f, store.pupilRadius(eye));
         const flags = el('div', { class: 'flags' });
@@ -227,14 +243,16 @@
         Object.keys(CH.statuses).forEach(k => sel.appendChild(el('option', { value: k, text: CH.statuses[k].label, selected: f.attrs.status === k })));
         const li = el('li', { 'data-id': f.id, class: state.selectedId === f.id ? 'sel' : '', title: f.text ? 'Heard: “' + f.text + '”' : '', onclick: () => store.select(state.selectedId === f.id ? null : f.id) },
           el('span', { class: 'n', text: String(i + 1) }),
-          el('div', { class: 'd' }, S.describe(f), flags.childNodes.length ? flags : null),
-          el('div', { class: 'acts' }, sel, el('button', { type: 'button', text: 'Remove', onclick: e => { e.stopPropagation(); store.removeFinding(f.id); } })));
+          el('div', { class: 'd', tabindex: '0', role: 'button', 'aria-pressed': String(state.selectedId === f.id), 'aria-label': S.describe(f) + (g.placed && store.movable(f) ? '. Arrow keys move it' : ''), onkeydown: e => nudge(e, f, g) }, S.describe(f), flags.childNodes.length ? flags : null),
+          el('div', { class: 'acts' }, sel, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove ' + S.describe(f), onclick: e => { e.stopPropagation(); store.removeFinding(f.id); } })));
         ol.appendChild(li);
       });
+      if (cup) ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }), el('div', { class: 'd', text: 'Cup to disc ' + cup }), el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove cup to disc', onclick: () => store.setField(eye, 'fundus.cdr', '') }))));
       un.forEach(x => ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }),
         el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
-        el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', onclick: () => store.removeUndrawn(x) })))));
+        el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove ' + x.text, onclick: () => store.removeUndrawn(x) })))));
     });
+    if (back) { const li = document.querySelector('.legend li[data-id="' + back + '"] .d'); if (li) li.focus({ preventScroll: true }); }
   }
 
   function syncInputs(flash) {
@@ -286,7 +304,8 @@
     const last = state.log[state.log.length - 1], batch = state.log.filter(e => e === last || (last.batch && e.batch === last.batch)), all = [].concat.apply([], batch.map(e => e.results.map(r => Object.assign({ heard: e.heard }, r))));
     const li = el('li', { class: 'latest' }), chips = el('div', { class: 'chips' }), macros = [].concat.apply([], batch.map(e => e.macros || []));
     if (macros.length) li.appendChild(el('span', { class: 'via', text: 'your phrase: ' + macros.join(', ') }));
-    const drew = all.filter(r => r.kind === 'finding'), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
+    // as it stands now: a finding dragged since says its new place, one taken off is not listed
+    const was = all.filter(r => r.kind === 'finding'), drew = was.map(r => { const f = r.id && state.record.findings.find(x => x.id === r.id); return f ? Object.assign({}, r, { label: S.describe(f) }) : r.id ? null : r; }).filter(Boolean), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
     drew.slice(0, 5).forEach(r => chips.appendChild(chipFor(r)));
     if (drew.length > 5) chips.appendChild(el('span', { class: 'chip', text: 'and ' + (drew.length - 5) + ' more' }));
     other.forEach(r => chips.appendChild(chipFor(r)));
@@ -294,10 +313,12 @@
       const t = String(r.label || r.heard).trim();
       if (r.why === 'eye') { if (!miss.some(m => m.eye)) miss.push({ eye: true, text: 'which eye?' }); } else if (r.why === 'held') miss.push({ text: 'not drawn, unsure or not from today: ' + t });
       else if (r.why === 'charting') { if (plain.indexOf(t) < 0) plain.push(t); }
+      else if (S.fine(t)) { if (plain.indexOf(t) < 0) plain.push(t); }
       else if (!SMALL.test(t) && !miss.some(m => m.t === t)) miss.push({ t, text: 'not understood: ' + t });
     });
     miss.forEach(m => chips.appendChild(el('span', { class: 'chip miss', text: m.text })));
     if (plain.length) chips.appendChild(el('span', { class: 'chip none', text: 'nothing to draw: ' + plain.join(', ') }));
+    if (!chips.childNodes.length && was.length) return el('li', { class: 'log-empty', text: 'Nothing yet' });
     if (!chips.childNodes.length) { const ctx = all.filter(r => r.kind === 'context').pop(); chips.appendChild(el('span', { class: 'chip none', text: ctx ? ctx.label : 'nothing to draw: ' + last.heard })); }
     li.appendChild(chips);
     return li;
@@ -381,7 +402,7 @@
     renderNow();
     renderHeader();
     renderInjections();
-    if (change.log || change.replaced) renderLog();
+    if (change.log || change.replaced || (CH.drawOnly && change.record)) renderLog();
     if (!$('#view-note').hidden) renderNote();
   }
 
@@ -484,8 +505,9 @@
   }
 
   /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
-  function hearAll(text, source) {
-    store.newBatch();
+  function hearAll(text, source, runOn) {
+    if (playing && source !== 'demo') interruptDemo();
+    if (!runOn) store.newBatch();
     if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
     const eye = state.ctx.eye;
@@ -548,17 +570,22 @@
       e.preventDefault();
       const box = $('#typeBox');
       if (!box.value.trim()) return;
-      const parts = hearAll(box.value, 'typed').parts;
-      box.value = '';
+      const typed = box.value, parts = hearAll(typed, 'typed', midway).parts;
+      midway = false; box.value = '';
+      // nothing in it was understood: leave the words there to be put right
+      const now = state.log[state.log.length - 1], rs = now ? [].concat.apply([], state.log.filter(x => x.batch === now.batch).map(x => x.results)) : [];
+      if (CH.drawOnly && now && CH.modes.get() !== 'peds' && rs.length && rs.every(r => r.kind === 'context' || r.kind === 'unparsed' && r.why !== 'charting' && r.why !== 'held') && rs.some(r => r.kind === 'unparsed')) { box.value = typed; box.select(); }
       const hint = $('#typeHint');
       if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '';
     });
     // chart each finding as its sentence is finished, so the words and the drawing keep pace with each other
+    // sentences read this way are one entry until Enter, so what was not understood in the first is still on screen after the second
+    let midway = false;
     $('#typeBox').addEventListener('input', () => {
       // a sentence is finished when its period or semicolon is followed by a space, or by a new line ("0.3" is not an end)
       const box = $('#typeBox'), m = box.value.match(/^([\s\S]*(?:[.;]\s|\n))([^\n]*)$/);
-      if (!m || !m[1].replace(/[.;\s]/g, '')) return;
-      hearAll(m[1], 'typed');
+      if (!m || !m[1].replace(/[.;\s]/g, '') || /\b(?:vs|approx|sup|inf|temp|nas|assoc|bilat|mod|hem|vit|dr)\.\s$/i.test(m[1])) return;
+      hearAll(m[1], 'typed', midway); midway = true;
       box.value = m[2].replace(/^\s+/, '');
       const hint = $('#typeHint'); if (hint) hint.textContent = 'Press Enter to draw';
     });
@@ -603,8 +630,9 @@
     if (!who) { if (c) c.remove(); return; }
     if (!c) {
       c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
-      c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button>';
+      c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button><button type="button" class="quiet" id="demoStop">Stop demo</button>';
       const bar = document.querySelector('header.bar, .bar'); bar.parentNode.insertBefore(c, bar.nextSibling);
+      c.querySelector('#demoStop').addEventListener('click', () => { if (playing) finishDemo(); });
       c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted) hush(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
     }
     c.dataset.who = who; c.dataset.kind = kind;
@@ -612,39 +640,49 @@
     c.querySelector('.cap-tag').textContent = kind === 'talk' ? 'Skipped' : 'Drawn';
     c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute';
   }
+  let finishDemo = null;
+  /** Typing or talking during the demo ends it, and goes on with the person's own drawing. */
+  function interruptDemo() {
+    const had = finishDemo && finishDemo(true);
+    if (had) store.undo(); else store.clearDrawing();
+  }
   async function playDemo() {
     const btn = $('#demoBtn');
-    if (playing) { playing = false; hush(); return; }
+    if (playing) { finishDemo(); return; }
     playing = true; btn.textContent = 'Stop demo';
     const mine = store.beginDemo();   // whatever is on screen comes back with one Undo
+    let over = false;
+    finishDemo = quiet => {
+      if (over) return false;
+      over = true; playing = false; hush(); caption(null); $('#interim').textContent = ''; btn.textContent = 'Play demo';
+      const kept = store.endDemo(mine);
+      if (kept && !quiet) toast('Your drawing is kept', 8000, () => store.undo());
+      return kept;
+    };
     if (CH.modes) CH.modes.set('retina');
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-    showView('chart');
+    showView('chart'); window.scrollTo(0, 0);
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
     const at = name => 'audio/' + key + '/' + name + '.mp3?v=21';
-    for (let i = 0; i < lines.length && playing; i++) {
+    for (let i = 0; i < lines.length && playing && !over; i++) {
       // the talk in the room first: heard, shown, and left off the chart
-      let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
-      if (!playing) break;
+      let j = 0; for (const t of (chat[i] || [])) { if (!playing || over) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
+      if (!playing || over) break;
       const line = lines[i];
       if (CH.drawOnly && !store.draws(line)) continue;
       caption('Doctor', line, 'call');
       const spoken = say(line, 'Doctor', at('c' + i));
-      for (let k = 1; k <= line.length && playing; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
+      for (let k = 1; k <= line.length && playing && !over; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
       interim.textContent = line;
       await spoken;
-      if (!playing) break;
+      if (!playing || over) break;
       interim.textContent = '';
       hear(line, 'demo');
       await wait(500);
     }
-    interim.textContent = '';
-    hush();
-    caption(null);
-    playing = false; btn.textContent = 'Play demo';
-    if (store.endDemo(mine)) toast('Your drawing is kept', 8000, () => store.undo());
+    if (!over) finishDemo();
   }
 
   /* ══ Note and exports ═════════════════════════════════════════════ */
@@ -818,7 +856,7 @@
       ['other eye', 'switches eye'],
       ['stop listening', 'turns the microphone off'],
       ['read that back', 'repeats the last entry aloud'],
-    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag a finding on the drawing, or type in any box.' })));
+    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag a finding on the drawing, or select it in the list and use the arrow keys.' })));
     const vocab = chart => {
       const d = el('div', { class: 'vocab' });
       Object.keys(CH.lesions).map(k => CH.lesions[k]).filter(l => l.chart === chart).sort((a, b) => a.label.localeCompare(b.label)).forEach(l => d.appendChild(el('div', null, l.label + ' ', el('small', { text: l.say.slice(0, 2).filter(x => x !== l.label.toLowerCase()).join(' · ') }))));

@@ -57,7 +57,8 @@
       }
       // the same said another way round: "-2 abduction deficit OS", "IO overaction 2+ OD", "OS LR -2". Abduction is read at the
       // lateral rectus and adduction at the medial rectus, where the chart has a place for them
-      var mw = !used && c.match(/\b(superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|sr|ir|mr|lr|so|io|abduction|adduction|abduct|adduct)\b/), ew = mw && c.match(/\b(?:(right|left)(?! gaze| head| tilt)|(od)|(os)|(both|ou))\b/), nw = mw && c.match(/(plus|minus|[+-])\s*([0-4])\b|\b([0-4])\s*(\+|plus\b|minus\b|-(?!\d))/);
+      // "elevation in adduction" is a gaze between two muscles: said back, not guessed
+      var mw = !used && !/\b(?:elevat|depress)\w*\b/.test(c) && c.match(/\b(superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|sr|ir|mr|lr|so|io|abduction|adduction|abduct|adduct)\b/), ew = mw && c.match(/\b(?:(right|left)(?! gaze| head| tilt)|(od)|(os)|(both|ou))\b/), nw = mw && c.match(/(plus|minus|[+-])\s*([0-4])\b|\b([0-4])\s*(\+|plus\b|minus\b|-(?!\d))/);
       if (mw && ew && nw) {
         var sg = nw[1] || nw[4], less = /minus|-/.test(sg), va = +(nw[2] || nw[3]);
         if (!less && /\b(?:deficit|under ?action|limitation|limited|restriction|restricted|palsy|weakness|ua)\b/.test(c)) less = true;

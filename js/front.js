@@ -19,7 +19,7 @@
     return front(r2) ? r2 : r;
   }
   function read(text) {
-    var out = { OD: [], OS: [], missed: [], noEye: [], suspected: [], other: [], order: [], text: String(text || '') };
+    var out = { OD: [], OS: [], missed: [], noEye: [], suspected: [], other: [], aside: [], order: [], text: String(text || '') };
     var ctx = { eye: null, section: 'anterior', capture: null }, seq = 0;
     text = CH.plain ? CH.plain(text) : text;
     callouts(text).forEach(function (c) {
@@ -29,7 +29,14 @@
         var neg = NEG.test(p.replace(/^(?:od|os|ou|right eye|left eye|both eyes)\s*[:,-]?\s*/i, '').toLowerCase());
         var r = parse(p, ctx), meant = false;
         ctx = Object.assign({ capture: null }, r.ctx || ctx, { section: 'anterior' });
+        var eyes = ctx.eye === 'OU' ? ['OD', 'OS'] : ctx.eye === 'OD' || ctx.eye === 'OS' ? [ctx.eye] : [], put = function (es, w, plain) {
+          (es || []).forEach(function (e) { if (w && !out.aside.some(function (x) { return x.eye === e && x.text === w; })) out.aside.push({ eye: e, text: w, name: w.toLowerCase(), chart: 'anterior', ruledOut: !!plain }); });
+        };
+        // said about this part of the eye with no mark of its own: "NS 2+", "no NVI". Listed, never dropped
+        if (neg && !/^nothing\b/i.test(p) && !(CH.postop && CH.postop.understands(p))) { var no = p.match(/\b(?:no|without|negative for|denies)\b.*$/i); if (no && !CH.summary.fine(no[0])) put(eyes, no[0].replace(/^(?:without|negative for)\b/i, 'no').replace(/\s+(?:in\s+(?:the\s+)?)?(?:od|os|ou|right eye|left eye|both eyes)\s*$/i, ''), true); }
+        else CH.summary.undrawn([], p, ctx.eye).forEach(function (u) { put([u.eye], u.text); });
         (r.actions || []).forEach(function (a) {
+          if (a.kind === 'field' && !neg && CH.summary.fieldText) { var w = CH.summary.fieldText(a.path, a.value, a.said || a.text); if (w && w.chart === 'anterior') put(a.eye === 'OU' ? ['OD', 'OS'] : a.eye ? [a.eye] : eyes, w.text, w.plain); }
           if (a.kind === 'field' || a.kind === 'command') { meant = true; return; }
           if (a.kind !== 'finding' || !a.finding) return;
           meant = true;
