@@ -509,7 +509,7 @@
   /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
   function hearAll(text, source, runOn) {
     if (playing && source !== 'demo') interruptDemo();
-    if (!runOn) store.newBatch();
+    if (!runOn) { store.newBatch(); store.newStep(); }
     if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
     const eye = state.ctx.eye;
@@ -799,7 +799,7 @@
     };
     drawCorr();
     v.appendChild(el('div', { class: 'cols' }, list,
-      el('div', null, el('h3', { text: 'Misheard words' }), el('p', { class: 'fine', text: 'What it hears, then what you meant' }),
+      el('details', { class: 'misheard' }, el('summary', { text: 'Misheard words' }), el('p', { class: 'fine', text: 'What it hears, then what you meant' }),
         el('div', { style: 'margin:8px 0' }, el('button', { type: 'button', text: 'Add a correction', onclick: () => { prof.corrections.unshift({ heard: '', meant: '' }); save(); drawCorr(); } })), corr)));
   }
 

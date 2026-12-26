@@ -99,6 +99,9 @@
     if (state.selectedId && !state.record.findings.some(f => f.id === state.selectedId)) state.selectedId = null;
   }
   function pushUndo(snap) { state.undo.push(snap); if (state.undo.length > 100) state.undo.shift(); state.redo.length = 0; }
+  /* The sentences of one entry come off together: one Undo for one Enter. */
+  function pushStep(snap) { if (state.step && state.stepAt === state.step + ':' + state.undo.length) { state.redo.length = 0; return; } pushUndo(snap); state.stepAt = state.step + ':' + state.undo.length; }
+  store.newStep = function () { state.step = (state.step || 0) + 1; };
   store.checkpoint = function () { pushUndo(snapshot()); };
   store.undo = function () {
     if (!state.undo.length) return false;
@@ -350,6 +353,11 @@
     const same = a => actions.filter(b => b.kind === 'finding' && b.finding && b.finding.type === a.finding.type && b.finding.eye === a.finding.eye).length;
     actions.forEach(a => { if (a.kind === 'finding' && a.finding && a.finding.attrs && a.finding.attrs.count && same(a) > 1) a.finding = Object.assign({}, a.finding, { attrs: Object.assign({}, a.finding.attrs, { count: undefined }) }); });
     CH.summary.sharePlace(actions.filter(a => a.kind === 'finding' && a.finding && a.finding.loc && !a.finding.loc.near).map(a => a.finding));
+    // "make it a hole", "actually a hole": the last finding gets another name and stays where it is
+    const FIXED = /^\s*(?:(?:no|sorry|wait)[\s,]+)*(?:(?:make|change|call)\s+(?:it|that)(?:\s+(?:in)?to)?|(?:(?:it|that)(?:'s|\s+is)\s+)?actually)\s+(?:an?\s+)/i;
+    const lastOne = () => state.record.findings.find(x => x.id === state.lastFindingId);
+    const renamed = a => { const l = a.finding.loc || {}, f = lastOne(); return FIXED.test(exp.text) && f && f.chart === a.finding.chart && actions.filter(b => b.kind === 'finding').length === 1 && l.clock == null && l.clockFrom == null && !l.quadrant && !l.full; };
+    const rename = a => { const f = lastOne(); f.type = a.finding.type; f.called = a.finding.called; return { kind: 'update', ok: true, id: f.id, eye: f.eye, label: CH.summary.describe(f) }; };
     const said = [];   // words with no mark, to list beside the drawing
     actions.forEach(a => {
       let r = null;
@@ -358,7 +366,8 @@
         if (a.eye) bits.push(eyeLabel(a.eye));
         if (a.section) bits.push(sectionLabel[a.section] || a.section);
         if (bits.length) r = { kind: 'context', ok: true, label: bits.join(' · ') };
-      } else if (a.kind === 'finding' && a.finding) r = addFinding(Object.assign({ text: a.text }, a.finding), how);
+      } else if (a.kind === 'finding' && a.finding && renamed(a)) r = rename(a);
+      else if (a.kind === 'finding' && a.finding) r = addFinding(Object.assign({ text: a.text }, a.finding), how);
       else if (a.kind === 'field' && store.drawOnly && DRAWN_FIELDS.indexOf(a.path) < 0) {
         const w = a.eye === 'OD' || a.eye === 'OS' ? CH.summary.fieldText(a.path, a.value, a.text) : null;
         if (w) said.push({ eye: a.eye, name: w.text.toLowerCase(), text: w.text, chart: w.chart, ruledOut: w.plain });
@@ -401,7 +410,7 @@
     state.ctx = Object.assign({ eye: null, section: null, capture: null }, parsed.ctx || {});
     const sw = entry.results.find(r => r.switchTo);
     if (sw) { state.ctx.eye = sw.switchTo; state.ctx.capture = null; }
-    if (changed) pushUndo(before);
+    if (changed) pushStep(before);
     const items = entry.results.filter(r => r.ok && (r.kind === 'finding' || r.kind === 'field' || r.kind === 'update')).length;
     state.stats.utterances++;
     if (entry.source === 'voice') state.stats.items += items;
@@ -472,7 +481,7 @@
     const un = CH.summary.suspected(state.record.undrawn, plain || heard, eye === undefined ? state.ctx.eye : eye), added = state.record.undrawn.length >= had;
     un.forEach(x => entry.results.push(added ? { kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) } : { kind: 'command', ok: true, name: 'undrawn', label: 'Removed: ' + x.text }));
     list.filter(h => !un.some(x => h.toLowerCase().indexOf(x.name) >= 0 || x.name.indexOf(h.toLowerCase()) >= 0)).forEach(label => entry.results.push({ kind: 'unparsed', label, why: 'held' }));
-    if (un.length) pushUndo(before);
+    if (un.length) pushStep(before);
     state.log.push(entry);
     persist(); emit({ record: un.length > 0, log: true, entry });
     return entry;

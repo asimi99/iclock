@@ -37,6 +37,8 @@
   function parse(text) {
     var m = blank();
     var s = numbers(String(text || '').toLowerCase().replace(/[−–—]/g, '-').replace(/prism diopters?|prism dioptres?|diopters?|dioptres?|\bpd\b|Δ/g, ' ').replace(/\bo'?clock\b/g, ' '));
+    s = s.replace(/\b(?:worse|greater|more|increases|increasing)\s+(?=(?:(?:in|on|to)\s+)?(?:the\s+)?(?:(?:right|left|up|down)\s?gaze|near|distance)\s+(?:to\s+)?\d)/g, '');
+    s = s.replace(/\b(r|l)(et|xt)\b/g, function (x, e, d) { return (e === 'r' ? 'right ' : 'left ') + d; });
     s = s.replace(/\b(r|l)(so|io|sr|ir|mr|lr)\b/g, function (x, e, mu) { return (e === 'r' ? 'right ' : 'left ') + mu; });
     var clauses;
     s = s.replace(/\b(overaction|underaction|limitation|restriction|palsy|weakness)\s+of\s+(?:the\s+)?/g, '$1 ').replace(/\b(?:sixth|6th)\s+(?:cranial\s+)?nerve\s+palsy\b/g, 'lateral rectus palsy');
@@ -104,9 +106,10 @@
         rest = rest.slice(0, Math.max(0, cutFrom)) + ' ' + rest.slice(cutTo);
       }
       // "35 ET in primary, 40 on left gaze": the same deviation, another amount
-      var again = !found && !used && here && lastType && rest.match(/^\s*(?:is\s+|and\s+|it'?s\s+)?(\d{1,2})\s*(?:in|on|at)?\s*$/);
-      if (again) { d.h = lastType; d.hn = +again[1]; found = true; rest = ' '; }
-      if (found && d.h) lastType = d.h;
+      var again = !found && !used && here && lastType && rest.match(/^\s*(?:is\s+|and\s+|it'?s\s+|in\s+|on\s+|at\s+)?(?:the\s+)?(\d{1,2})\s*(?:in|on|at)?\s*$/);
+      if (again && /H/.test(lastType)) { d.v = lastType; d.vn = +again[1]; found = true; rest = ' '; }
+      else if (again) { d.h = lastType; d.hn = +again[1]; found = true; rest = ' '; }
+      if (found && (d.h || d.v)) lastType = d.h || d.v;
       if (found) { m.dev[cur] = d; used = true; }
       var left = rest.replace(/\b(?:in|at|on|the|with|and|of|is|was|measures?|measuring|there|a|an|to|gaze|position|deviation|eye|eyes|both|right|left|alternating|versions?|sc|cc)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
       if (!used || left.length > 2) { if (left.length > 2 || !used) m.missed.push(c); }
