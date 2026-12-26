@@ -36,6 +36,21 @@
       .replace(/\b(ST|IT|SN|IN)\s+(?=(?:to|of)\s+(?:the\s+)?(?:fovea|disc|disk|macula|nerve)\b)/g, function (m, q) { return { ST: 'superotemporal ', IT: 'inferotemporal ', SN: 'superonasal ', IN: 'inferonasal ' }[q]; })
       .replace(/\bperiphery\s+(?=\d+(?:\.\d+)?\s*(?:dd|mm)\b)/gi, 'in the periphery, ')
       .replace(/\s+(?:all\s+)?(?:4|four)\s+quad(?:rant)?s\b(?=\s*(?:$|[,.;]|(?:OD|OS|OU|right|left|and|with)\b))/gi, function (m, at, all) { return /\bin\s*(?:all)?$/i.test(all.slice(0, at)) ? m : ' in all four quadrants'; })
+      // "SO in situ", "buckle and oil", "SO fill"
+      .replace(/\bSO\b(?=\s*(?:$|[,.;]|(?:in\s+(?:situ|place)|fill(?:ed)?|tamponade|bubble|\d+\s*%)))/g, 'silicone oil')
+      .replace(/(\b(?:and|with|under|plus|has|,)\s*)(?<!silicone\s)oil\b(?!\s+(?:gland|red|is|was|has|removed|out))/gi, '$1silicone oil')
+      .replace(/(?<!silicone\s)\boil\s+(?=fill|in\s+situ|in\s+place)/gi, 'silicone oil ')
+      .replace(/\b(prp)\b([^.;]*?),\s*scars?\s+360\b/gi, '$1 360$2')
+      .replace(/\b(silicone\s+oil|gas|buckle|iol|tube)\s+(?:fill|in\s+situ)\b/gi, '$1')
+      .replace(re('\\b((?:ppv|vitrectomy|mp|mpp|el|c3f8|sf6)(?:\\s*\\/\\s*\\w+)*)\\s+for\\s+(?:an?\\s+)?' + lesion() + '\\b(?!\\s+(?:at|from|in)\\b)', 'gi'), '$1')
+      .replace(/\bin\s+(?=(?:macula|fovea|periphery)\b)/gi, 'in the ').replace(/\bb\/w\b/gi, 'between')
+      .replace(/\b(cystoid\s+)?(?:o?edema)\s+(?:in|at|of|involving)\s+(?:the\s+)?(?:macula|fovea)\b/gi, function (m, c) { return (c || '') + 'macular edema'; })
+      // "2 HSTs, 10 and 11"
+      .replace(re('\\b(?:2|two)\\s+(' + lesion() + ')\\s*[,:]\\s*(' + HOUR + '\\s*(?:and|&)\\s*' + HOUR + ')(?=\\s*(?:$|[.,;]|' + EYE + '))', 'gi'), '$1 at $2')
+      // "laser to both tears at 10 and 11", "tears at 10 and 11, laser to both": both tears, not both eyes
+      .replace(re('\\blaser(?:ed)?\\s+(?:to|around|of)\\s+(?:both|the\\s+two)\\s+(' + lesion() + '\\s+at\\s+' + HOUR + '\\s*(?:and|&)\\s*' + HOUR + ')', 'gi'), '$1, both lasered')
+      .replace(/\blaser(?:ed)?\s+(?:to|around)\s+both\b(?!\s+(?:eyes|maculas?|discs?))(?:\s+(?:tears|holes|breaks))?/gi, 'both lasered')
+      .replace(/\bmaybe\s+(?:an?\s+)?/gi, 'possible ').replace(/\bc\/f\s+/gi, 'possible ').replace(/\bconcerning\s+for\s+/gi, 'possible ')
       // asked about, not found
       .replace(re('\\b(' + lesion() + ')\\s+r\\/o(?![\\w\'])', 'gi'), 'possible $1').replace(/\br\/o\s+(?=[a-z])/gi, 'possible ')
       .replace(/\bpost\.?\s+(?=to\s+(?:the\s+)?(?:ora|equator|limbus|lens|arcades?)\b|synechiae?\b|vitreous\b|pole\b|capsul)/gi, 'posterior ')
@@ -166,6 +181,8 @@
     var said = '[\\s,]+(?:' + OOPS + '[\\s,]+)+';
     t = t.replace(re('\\bat\\s+(' + HOUR + ')\\s+((?:in\\s+the\\s+)?' + EYE + ')' + said + '(?:at\\s+)?(' + HOUR + ')(?=\\s*(?:$|[.,;]))', 'g'), 'at $3 $2');
     t = t.replace(re('(\\bat\\s+)' + HOUR + '\\s*[.;]\\s*(?:' + OOPS + '[\\s,]+)+(?:at\\s+)?(' + HOUR + ')(?=\\s*(?:$|[.,;\\n]))', 'gi'), '$1$2');
+    // "tear at 1, no wait, make that the left eye", "correction left eye"
+    t = t.replace(re('[\\s,]+(?:(?:no|nope|sorry|wait|actually|correction|make\\s+(?:that|it)|rather|should\\s+be|scratch\\s+that)[\\s,:]+)+(?:(?:in|on)\\s+)?(?:the\\s+)?(right\\s+eye|left\\s+eye|OD|OS|RE|LE)(?=\\s*(?:$|[.;\\n]))', 'gi'), function (m, e) { return ', I mean the ' + (/^(?:r|od)/i.test(e) ? 'right' : 'left') + ' eye'; });
     var L = lesion();
     t = t.replace(/[\s,]+(?:(?:no|wait|sorry|actually|hold\s+on)[\s,]*)+(?=\s*(?:$|[.;\n]))/gi, '');
     // "left eye tear at 2, scratch that, retinal hole at 2": the eye was not taken back

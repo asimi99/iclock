@@ -249,7 +249,7 @@
       });
       if (cup) ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }), el('div', { class: 'd', text: 'Cup to disc ' + cup }), el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove cup to disc', onclick: () => store.setField(eye, 'fundus.cdr', '') }))));
       un.forEach(x => ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }),
-        el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
+        el('div', { class: 'd' }, CH.summary.undrawnLine(x).replace(/ \(not drawn\)$/, ''), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
         el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove ' + x.text, onclick: () => store.removeUndrawn(x) })))));
     });
     if (back) { const li = document.querySelector('.legend li[data-id="' + back + '"] .d'); if (li) li.focus({ preventScroll: true }); }
@@ -298,7 +298,7 @@
   }
 
   // small change of an exam, not worth a line of its own
-  const SMALL = /^(?:status post(?: ppv| vitrectomy)?|pt|patient|k|consistent|patent|the|and|also|noted|seen|today|normal|attached|[\W\d]*)$/i;
+  const SMALL = /^(?:(?:status post|ppv|vitrectomy|pt|patient|k|consistent|patent|the|and|also|noted|seen|today|normal|attached|flat|under|fill|overlying)\b|[\W\d])*$/i;
   /** Everything the last thing typed or said led to, on one line: what was drawn, what is only listed, what was not used. */
   function lastSaid() {
     const last = state.log[state.log.length - 1], batch = state.log.filter(e => e === last || (last.batch && e.batch === last.batch)), all = [].concat.apply([], batch.map(e => e.results.map(r => Object.assign({ heard: e.heard }, r))));
@@ -506,9 +506,18 @@
     return entry;
   }
 
+  /** What was said last and has no eye yet, or ''. */
+  function whichEye() {
+    const now = state.log[state.log.length - 1];
+    return now ? state.log.filter(e => e.batch === now.batch && e.results.some(r => r.why === 'eye')).map(e => e.heard).join('. ') : '';
+  }
+
   /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
   function hearAll(text, source, runOn) {
     if (playing && source !== 'demo') interruptDemo();
+    // it had just asked which eye, and this is only an eye: the answer goes with what was asked about
+    const only = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+|in\s+)?(?:the\s+)?(right(?:\s+eye)?|left(?:\s+eye)?|both(?:\s+eyes)?|OD|OS|OU)\s*[.,]?\s*$/i), asked = only && whichEye();
+    if (asked) { const e = only[1].toLowerCase(); return hearAll((/^(?:r|od)/.test(e) ? 'right eye ' : /^(?:l|os)/.test(e) ? 'left eye ' : 'both eyes ') + asked, source); }
     if (!runOn) { store.newBatch(); store.newStep(); }
     if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
@@ -602,7 +611,9 @@
     $('#undoBtn').addEventListener('click', () => store.undo());
     $('#redoBtn').addEventListener('click', () => store.redo());
     $$('#eyeInd button').forEach(b => b.addEventListener('click', () => {
+      const asked = CH.drawOnly && !$('#typeBox').value.trim() && whichEye();
       store.setContext({ eye: b.dataset.eye });
+      if (asked) { hearAll(asked, 'typed'); return; }
       // it had just asked which eye: that is the answer
       const now = state.log[state.log.length - 1];
       if (CH.drawOnly && $('#typeBox').value.trim() && now && now.results.some(r => r.why === 'eye')) $('#typeForm').requestSubmit();

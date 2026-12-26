@@ -489,6 +489,16 @@
     const h = od[q];
     return eye === 'OS' ? geo.normClock(12 - h) : h;
   };
+  /** A place given as a side of the eye ("nasal", "temporal to the fovea") turns over when it is copied to the other eye. A clock hour stays. */
+  geo.turn = function (loc, from, to) {
+    if (!loc || from === to) return loc;
+    if (loc.quadrant && loc.clock != null && loc.clock === geo.quadrantClock(from, loc.quadrant)) loc.clock = geo.quadrantClock(to, loc.quadrant);
+    else if (loc.quadrant && loc.clockFrom != null && geo.normClock(geo.quadrantClock(from, loc.quadrant) - 3) === loc.clockFrom && geo.normClock(geo.quadrantClock(from, loc.quadrant) + 3) === loc.clockTo) {
+      const c = geo.quadrantClock(to, loc.quadrant); loc.clockFrom = geo.normClock(c - 3); loc.clockTo = geo.normClock(c + 3);
+    }
+    if (loc.ref && loc.refSide) loc.ref = Object.assign({}, loc.ref, { dir: geo.quadrantClock(to, loc.refSide) });
+    return loc;
+  };
   /** Quadrant word for a clock hour in a given eye (for the written note). */
   geo.clockQuadrant = function (eye, h) {
     h = geo.normClock(h);

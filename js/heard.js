@@ -219,7 +219,7 @@
     t = t.replace(/\b(?:i\s+)?(?:do not|don't|did not|didn't|cannot|can't|can not|could not|couldn't|unable to|not able to|failed to|never)\s+(?:see|find|found|identify|appreciate|detect|visuali[sz]e|make out|locate|view)\b[^.;\n]*/gi, ' ')
          .replace(/[^.,;\n]*\b(?:ruled out|excluded)\b[^.,;\n]*/gi, ' ');
     // only suspected: kept as text, never drawn
-    t = t.replace(new RegExp('\\b(?:possible|possibly a|probable|questionable|equivocal|doubtful|suspicious|may have|might have|might be|may be|could be|could have|query)\\s*(?:(?:an?|some|small|tiny|early|subtle|new)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; })
+    t = t.replace(new RegExp('\\b(?:possible|possibly a|probable|questionable|equivocal|doubtful|suspicious|may have|might have|might be|may be|could be|could have|query)\\s*(?:(?:an?|some|small|tiny|early|subtle|new|shallow|flat|localized|focal|mild|trace|faint|peripheral|superior|inferior|nasal|temporal|superotemporal|inferotemporal|superonasal|inferonasal|chronic)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; })
          .replace(new RegExp('(^|\\s)\\?\\s*(?:(?:an?|some|small|tiny|early|subtle|new)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; });
     // symptoms, history, other people, advice and plans
     t = t.replace(/\b(?:reports?|reported|complains? of|complaining of|c\/o|describes?|noticed?|noticing|experiencing|presents? with|presented with|symptoms? of|signs and symptoms|warning signs|precautions)\b[^.;\n]*/gi, ' ')

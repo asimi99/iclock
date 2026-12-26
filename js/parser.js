@@ -939,14 +939,16 @@
         const qc = geo.quadrantClock(eye, m.quadrant);
         loc.quadrant = m.quadrant;
         if (loc.clockFrom != null && !loc.full) {
-          if (!onArc(loc.clockFrom, loc.clockTo, qc)) { const x = loc.clockFrom; loc.clockFrom = loc.clockTo; loc.clockTo = x; }
+          // "inferotemporal 4 to 6" in a right eye: the two do not agree. The hours are kept as said, never stretched round the eye
+          if (!onArc(loc.clockFrom, loc.clockTo, qc) && geo.span(loc.clockFrom, loc.clockTo) <= 3) { if (fr.saidSide !== m.quadrant) { say(m, m.quadrant + ' does not match these hours'); fr.saidSide = m.quadrant; } loc.quadrant = null; }
+          else if (!onArc(loc.clockFrom, loc.clockTo, qc)) { const x = loc.clockFrom; loc.clockFrom = loc.clockTo; loc.clockTo = x; }
         } else if (loc.clock == null && !loc.full) loc.clock = qc;
       }
       if (m.zone) loc.zone = (def.chart === 'anterior' ? m.zone.a : m.zone.f) || null;
       if (m.ref) {
         const r = { landmark: m.ref.landmark, dist: m.ref.dist, unit: m.ref.unit, dir: m.ref.dir == null ? null : m.ref.dir };
         if (m.ref.assumed) r.assumed = true;   // "temporal to the macula": how far was not said
-        if (m.ref.dirQ) r.dir = geo.quadrantClock(eye, m.ref.dirQ);
+        if (m.ref.dirQ) { r.dir = geo.quadrantClock(eye, m.ref.dirQ); loc.refSide = m.ref.dirQ; }
         loc.ref = r;
       }
       // "subtotal detachment sparing the inferior quadrant": everything but that part
@@ -1573,6 +1575,8 @@
       if (isW(s, EVERY)) { const n = onEvery(i); if (n > i) { i = n; continue; } }
       if (e && (e.field || e.drug || e.lesion || e.lesionCtx)) {
         const lid = (e.lesion || e.lesionCtx) ? pickLesion(e) : null;
+        // "RPE tear", "iris tear": not a tear of the retina
+        if (lid && /^tears?$/.test(e.key) && i > 0 && /^(?:rpe|iris|zonular|conjunctival)$/.test(S[i - 1].w || (S[i - 1].e && S[i - 1].e.key) || '')) { closeFrame(); pending = null; i++; continue; }
         if (lid && !e.lesion && VAGUE.has(e.key) && garbled(i)) { closeFrame(); pending = null; i++; continue; }
         if (lid && (!(e.field || e.drug) || L[lid].chart === chartNow())) { openFrame(i, lid); i++; continue; }
         if (e.field || e.drug) { i = onField(i); continue; }

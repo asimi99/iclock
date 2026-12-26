@@ -209,7 +209,7 @@
       }
       delete loc.half;
       if (loc.quadrant && loc.clock == null && loc.clockFrom == null && !loc.full) loc.clock = CH.geo.quadrantClock(f.eye, loc.quadrant);
-      if (loc.ref && loc.ref.dirQ) { loc.ref = Object.assign({}, loc.ref, { dir: CH.geo.quadrantClock(f.eye, loc.ref.dirQ) }); delete loc.ref.dirQ; }
+      if (loc.ref && loc.ref.dirQ) { loc.ref = Object.assign({}, loc.ref, { dir: CH.geo.quadrantClock(f.eye, loc.ref.dirQ) }); loc.refSide = loc.ref.dirQ; delete loc.ref.dirQ; }
       if (patch.zones) loc.zone = (f.chart === 'anterior' ? patch.zones.a : patch.zones.f) || null;
       if (loc.clock != null) { f.loc.clockFrom = null; f.loc.clockTo = null; f.loc.full = false; }
       if (loc.clockFrom != null || loc.full) f.loc.clock = null;
@@ -436,7 +436,7 @@
       last.filter(f => f.eye !== eye).forEach(f => {
         // a place given as a side of the eye ("nasal") turns over with it, a clock hour stays as it was said
         const c = clone(f); c.eye = eye;
-        if (c.loc.quadrant && c.loc.clock != null && c.loc.clock === CH.geo.quadrantClock(f.eye, c.loc.quadrant)) c.loc.clock = CH.geo.quadrantClock(eye, c.loc.quadrant);
+        CH.geo.turn(c.loc, f.eye, eye);
         if (how === 'swapto') state.record.findings.splice(state.record.findings.indexOf(f), 1);
         entry.results.push(addFinding(c, f.how));
       });
@@ -533,7 +533,7 @@
       f.loc.clockTo = CH.geo.normClock(clock + half);
       f.loc.clock = null;
     } else f.loc.clock = Math.round(clock * 4) / 4;
-    f.loc.r = r; f.loc.zone = null; f.loc.at = null; f.loc.ref = null; f.loc.quadrant = null;
+    f.loc.r = r; f.loc.zone = null; f.loc.at = null; f.loc.ref = null; delete f.loc.refSide; f.loc.quadrant = null;
     f.how = 'moved';
     if (final) persist();
     emit({ record: true, drag: !final });

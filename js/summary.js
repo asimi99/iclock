@@ -180,7 +180,7 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|peeled membrane|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel|bullseye maculopathy|(?:(?:retinal|macular|choroidal) )?striae|(?:retinal|macular|choroidal) folds|macular star|intra-?ocular foreign body|iofb|myelinated (?:nerve fib(?:er|re) layer|nerve fib(?:er|re)s?|nfl)|cystoid degeneration|status post (?:ppv|vitrectomy)|white without pressure|wwp';
+  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|peeled membrane|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel|bullseye maculopathy|rpe tears?|iris tears?|zonular tears?|(?:(?:retinal|macular|choroidal) )?striae|(?:retinal|macular|choroidal) folds|macular star|intra-?ocular foreign body|iofb|myelinated (?:nerve fib(?:er|re) layer|nerve fib(?:er|re)s?|nfl)|cystoid degeneration|status post (?:ppv|vitrectomy)|white without pressure|wwp';
   S.noMark = NO_MARK_NAMES;
   const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar|mild|moderate|severe|very severe|early|intermediate|advanced|wet|dry|neovascular|high[ -]risk)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
@@ -219,7 +219,7 @@
   /** Add the suspected findings in a sentence to list, as undrawn() does. "Remove the possible tear" takes one off. */
   S.suspected = function (list, sentence, eye) {
     if (!CH.heard || !CH.heard.lesionRe) return [];
-    hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
+    hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow|flat|localized|focal|mild|trace|faint|peripheral|superior|inferior|nasal|temporal|superotemporal|inferotemporal|superonasal|inferonasal|chronic)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
     nothingNew = nothingNew || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\\s+(?:(?:retinal|peripheral|subretinal)\\s+)?(?:' + CH.heard.lesionRe() + ')\\b(?:\\s*(?:,\\s*)?or\\s+(?:new\\s+)?(?:' + CH.heard.lesionRe() + ')\\b)*', 'gi');
     nothingAtAll = nothingAtAll || /\bno (?:(?:intraretinal|preretinal) )?(?:fluid|heme|hemorrhages?|blood|exudates?|edema)\b/gi;
     noneOf = noneOf || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:' + NO_MARK_NAMES + ')\\b(?!\\s*(?:,|or\\b))', 'gi');
@@ -296,7 +296,7 @@
   S.fine = v => FINE.test(String(v || '').trim());
 
   /** "Two atrophic holes within lattice at 1 o'clock": in one sentence, a lesion with no place of its own takes its neighbour's. */
-  const PLACE = ['clock', 'clockFrom', 'clockTo', 'full', 'zone', 'r', 'at', 'ref', 'quadrant'];
+  const PLACE = ['clock', 'clockFrom', 'clockTo', 'full', 'zone', 'r', 'at', 'ref', 'refSide', 'quadrant'];
   S.sharePlace = function (here) {
     const has = f => { const l = f.loc || {}; return l.clock != null || l.clockFrom != null || l.full || l.zone || l.at || l.ref || l.quadrant || typeof l.r === 'number'; };
     ['OD', 'OS'].forEach(e => {
