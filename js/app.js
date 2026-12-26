@@ -39,9 +39,11 @@
   };
 
   let toastTimer = null;
-  function toast(msg, ms) {
+  /** back, when given, is what an Undo button in the message does. */
+  function toast(msg, ms, back) {
     const t = $('#toast');
     t.textContent = msg; t.hidden = false;
+    if (back) t.appendChild(el('button', { type: 'button', class: 'plain', id: 'toastUndo', text: 'Undo', onclick: () => { t.hidden = true; back(); } }));
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms || 3200);
   }
@@ -203,34 +205,54 @@
   const FLAG = { zone: 'distance from centre assumed', clock: 'clock hour assumed', extent: 'extent assumed', percent: 'fill not stated' };
   const HOW = { carried: 'from last visit', moved: 'moved by hand', macro: 'from your phrase', demo: '', typed: '', voice: '' };
 
+  /** Moving a finding from its line in the list: left and right go round the clock, up and down go out and in. */
+  function nudge(e, f, g) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); store.select(state.selectedId === f.id ? null : f.id); return; }
+    const round = { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key] || 0, out = { ArrowUp: 0.03, ArrowDown: -0.03 }[e.key] || 0;
+    if (!round && !out || !g.placed || !store.movable(f)) return;
+    e.preventDefault();
+    const l = f.loc, mid = l.clockFrom != null && l.clockTo != null ? l.clockFrom + CH.geo.span(l.clockFrom, l.clockTo) / 2 : g.clock != null ? g.clock : 12;
+    const max = f.chart === 'fundus' ? 0.985 : CH.ANTERIOR.R_MAX;
+    if (state.selectedId !== f.id) store.select(f.id);
+    store.checkpoint();
+    store.moveFinding(f.id, CH.geo.normClock(mid + round), Math.max(0.03, Math.min(max, (g.r || 0) + out)), true);
+  }
+
   function renderLegends() {
     const rec = state.record;
+    // the list is drawn again after every change: keep the keyboard where it was
+    const at = document.activeElement && document.activeElement.closest && document.activeElement.closest('.legend li[data-id]'), back = at && document.activeElement.getAttribute('role') === 'button' ? at.dataset.id : null;
     $$('.legend').forEach(ol => {
       const eye = ol.dataset.eye, chart = ol.dataset.chart;
       const fs = findingsFor(rec, eye, chart);
       ol.innerHTML = '';
       const un = (rec.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
-      if (!fs.length) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn' }));
+      const cup = chart === 'fundus' && CH.drawOnly && rec.eyes[eye].fundus.cdr;
+      if (!fs.length && !cup) ol.appendChild(el('li', { class: 'none', text: 'Nothing drawn' }));
       fs.forEach((f, i) => {
         const g = geo.resolve(f, store.pupilRadius(eye));
         const flags = el('div', { class: 'flags' });
         if (!g.placed) flags.appendChild(el('span', { class: 'flag', text: 'not drawn, say where' }));
         if (CH.summary.drawnAs(f)) flags.appendChild(el('span', { class: 'flag', text: CH.summary.drawnAs(f) }));
-        (g.assumed || []).forEach(a => { if (FLAG[a]) flags.appendChild(el('span', { class: 'flag', text: FLAG[a] })); });
+        // with no place at all there is one thing to say, and it is said above
+        const guess = g.placed ? (g.assumed || []).filter(a => FLAG[a]) : [];
+        guess.forEach(a => flags.appendChild(el('span', { class: 'flag' + (a === 'zone' ? ' soft' : ''), text: FLAG[a] })));
         if (HOW[f.how]) flags.appendChild(el('span', { class: 'flag src', text: HOW[f.how] }));
         const sel = el('select', { class: 'plain', 'aria-label': 'Status', onchange: e => store.setStatus(f.id, e.target.value), onclick: e => e.stopPropagation() });
         sel.appendChild(el('option', { value: '', text: 'status' }));
         Object.keys(CH.statuses).forEach(k => sel.appendChild(el('option', { value: k, text: CH.statuses[k].label, selected: f.attrs.status === k })));
         const li = el('li', { 'data-id': f.id, class: state.selectedId === f.id ? 'sel' : '', title: f.text ? 'Heard: “' + f.text + '”' : '', onclick: () => store.select(state.selectedId === f.id ? null : f.id) },
           el('span', { class: 'n', text: String(i + 1) }),
-          el('div', { class: 'd' }, S.describe(f), flags.childNodes.length ? flags : null),
-          el('div', { class: 'acts' }, sel, el('button', { type: 'button', text: 'Remove', onclick: e => { e.stopPropagation(); store.removeFinding(f.id); } })));
+          el('div', { class: 'd', tabindex: '0', role: 'button', 'aria-pressed': String(state.selectedId === f.id), 'aria-label': S.describe(f) + (g.placed && store.movable(f) ? '. Arrow keys move it' : ''), onkeydown: e => nudge(e, f, g) }, S.describe(f), flags.childNodes.length ? flags : null),
+          el('div', { class: 'acts' }, sel, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove ' + S.describe(f), onclick: e => { e.stopPropagation(); store.removeFinding(f.id); } })));
         ol.appendChild(li);
       });
+      if (cup) ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }), el('div', { class: 'd', text: 'Cup to disc ' + cup }), el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove cup to disc', onclick: () => store.setField(eye, 'fundus.cdr', '') }))));
       un.forEach(x => ol.appendChild(el('li', { class: 'undrawn' }, el('span', { class: 'n', text: '\u2013' }),
-        el('div', { class: 'd' }, x.text.charAt(0).toUpperCase() + x.text.slice(1), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
-        el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', onclick: () => store.removeUndrawn(x) })))));
+        el('div', { class: 'd' }, CH.summary.undrawnLine(x).replace(/ \(not drawn\)$/, ''), el('div', { class: 'flags' }, el('span', { class: 'flag', text: CH.drawOnly ? 'not drawn' : 'in the note only' }))),
+        el('div', { class: 'acts' }, el('button', { type: 'button', text: 'Remove', 'aria-label': 'Remove ' + x.text, onclick: () => store.removeUndrawn(x) })))));
     });
+    if (back) { const li = document.querySelector('.legend li[data-id="' + back + '"] .d'); if (li) li.focus({ preventScroll: true }); }
   }
 
   function syncInputs(flash) {
@@ -275,10 +297,39 @@
     return el('span', { class: 'chip miss', text: 'skipped: ' + r.label });
   }
 
+  // small change of an exam, not worth a line of its own
+  const SMALL = /^(?:(?:status post|ppv|vitrectomy|pt|patient|k|consistent|patent|the|and|also|noted|seen|today|normal|attached|flat|under|fill|overlying)\b|[\W\d])*$/i;
+  /** Everything the last thing typed or said led to, on one line: what was drawn, what is only listed, what was not used. */
+  function lastSaid() {
+    const last = state.log[state.log.length - 1], batch = state.log.filter(e => e === last || (last.batch && e.batch === last.batch)), all = [].concat.apply([], batch.map(e => e.results.map(r => Object.assign({ heard: e.heard }, r))));
+    const li = el('li', { class: 'latest' }), chips = el('div', { class: 'chips' }), macros = [].concat.apply([], batch.map(e => e.macros || []));
+    if (macros.length) li.appendChild(el('span', { class: 'via', text: 'your phrase: ' + macros.join(', ') }));
+    // as it stands now: a finding dragged since says its new place, one taken off is not listed
+    const was = all.filter((r, i) => r.kind === 'finding' && !all.some((x, j) => j > i && x.kind === 'finding' && x.id && x.id === r.id)), drew = was.map(r => { const f = r.id && state.record.findings.find(x => x.id === r.id); return f ? Object.assign({}, r, { label: S.describe(f) }) : r.id ? null : r; }).filter(Boolean), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
+    drew.slice(0, 5).forEach(r => chips.appendChild(chipFor(r)));
+    if (drew.length > 5) chips.appendChild(el('span', { class: 'chip', text: 'and ' + (drew.length - 5) + ' more' }));
+    other.forEach(r => chips.appendChild(chipFor(r)));
+    all.filter(r => r.kind === 'unparsed').forEach(r => {
+      const t = String(r.label || r.heard).trim();
+      if (r.why === 'eye') { if (!miss.some(m => m.eye)) miss.push({ eye: true, text: 'which eye?' }); } else if (r.why === 'held') miss.push({ text: 'not drawn, unsure or not from today: ' + t });
+      else if (r.why === 'left') miss.push({ t, text: 'not drawn: ' + t });
+      else if (r.why === 'charting') { if (plain.indexOf(t) < 0) plain.push(t); }
+      else if (S.fine(t)) { if (plain.indexOf(t) < 0) plain.push(t); }
+      else if (!SMALL.test(t) && !miss.some(m => m.t === t)) miss.push({ t, text: 'not understood: ' + t });
+    });
+    miss.forEach(m => chips.appendChild(el('span', { class: 'chip miss', text: m.text })));
+    if (plain.length) chips.appendChild(el('span', { class: 'chip none', text: 'nothing to draw: ' + plain.join(', ') }));
+    if (!chips.childNodes.length && was.length) return el('li', { class: 'log-empty', text: 'Nothing yet' });
+    if (!chips.childNodes.length) { const ctx = all.filter(r => r.kind === 'context').pop(); chips.appendChild(el('span', { class: 'chip none', text: ctx ? ctx.label : 'nothing to draw: ' + last.heard })); }
+    li.appendChild(chips);
+    return li;
+  }
+
   function renderLog() {
     const ol = $('#log');
     ol.innerHTML = '';
     if (!state.log.length) { ol.appendChild(el('li', { class: 'log-empty', text: 'Nothing yet' })); return; }
+    if (CH.drawOnly) { ol.appendChild(lastSaid()); return; }
     state.log.slice(-120).forEach(en => {
       const charted = en.results.some(r => r.ok);
       const li = el('li', { class: charted ? '' : 'miss' }, el('span', { class: 'heard', text: en.heard }));
@@ -352,7 +403,7 @@
     renderNow();
     renderHeader();
     renderInjections();
-    if (change.log || change.replaced) renderLog();
+    if (change.log || change.replaced || (CH.drawOnly && change.record)) renderLog();
     if (!$('#view-note').hidden) renderNote();
   }
 
@@ -437,6 +488,7 @@
     if (opts.sound && st.readBack && ok.length) CH.speech.say(ok.slice(0, 2).map(S.speak).filter(Boolean).join('. ') + (ok.length > 2 ? ', and ' + (ok.length - 2) + ' more' : ''), recog);
     if (st.follow && ok.length && !$('#view-chart').hidden) {
       if (CH.drawOnly) {
+        if (entry.source !== 'voice' && entry.source !== 'demo') return;   // someone typing keeps the box in front of them
         const at = ok.find(r => r.kind === 'finding'), card = at && document.querySelector('.chart-card[data-eye="' + at.eye + '"][data-chart="' + at.chart + '"] .chart-wrap');
         if (card && window.innerWidth <= 760) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return;
@@ -454,12 +506,34 @@
     return entry;
   }
 
+  /** What was said last and has no eye yet, or ''. */
+  function whichEye() {
+    const now = state.log[state.log.length - 1];
+    return now ? state.log.filter(e => e.batch === now.batch && e.results.some(r => r.why === 'eye')).map(e => e.heard).join('. ') : '';
+  }
+
   /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
-  function hearAll(text, source) {
+  function hearAll(text, source, runOn) {
+    if (playing && source !== 'demo') interruptDemo();
+    // it had just asked which eye, and this is only an eye: the answer goes with what was asked about
+    const only = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+|in\s+)?(?:the\s+)?(right(?:\s+eye)?|left(?:\s+eye)?|both(?:\s+eyes)?|OD|OS|OU)\s*[.,]?\s*$/i), asked = only && whichEye();
+    if (asked) { const e = only[1].toLowerCase(); return hearAll((/^(?:r|od)/.test(e) ? 'right eye ' : /^(?:l|os)/.test(e) ? 'left eye ' : 'both eyes ') + asked, source); }
+    // "OS clear all". "OS clear" on its own means nothing is wrong there
+    const wipe = CH.drawOnly && String(text).match(/^\s*(right eye|left eye|OD|OS)\s*[,:]?\s*(?:clear|erase|remove|delete)\s+(?:all|everything|it\s+all)\s*\.?\s*$/i);
+    if (wipe) text = 'clear the ' + (/^(?:r|od)/i.test(wipe[1]) ? 'right' : 'left') + ' eye';
+    // it had just asked where, and this is only an hour or two
+    const hrs = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+)?(?:at|from)?\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?)(?:\s*(?:-|\u2013|to)\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?))?\s*(?:o'?\s?clock)?\s*\.?\s*$/i);
+    if (hrs) {
+      const last = state.record.findings.filter(f => f.id === state.lastFindingId)[0] || state.record.findings[state.record.findings.length - 1];
+      if (last && CH.geo.resolve(last).placed === false) text = hrs[2] ? 'from ' + hrs[1] + ' to ' + hrs[2] + " o'clock" : 'at ' + hrs[1] + " o'clock";
+    }
+    if (!runOn) { store.newBatch(); store.newStep(); }
+    if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
     const eye = state.ctx.eye;
     plan.parts.forEach(p => hear(p, source));
-    if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
+    if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye, plan.held.said); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
+    if (CH.drawOnly && !(state.ctx && state.ctx.capture)) store.reportUnheard(text);
     return plan;
   }
 
@@ -477,14 +551,8 @@
     btn.setAttribute('aria-pressed', String(listening));
     label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Dictate';
     $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space and speak' : 'Mic off';
-    note.innerHTML = '';
-    const engine = s ? s.engine : 'cloud', local = s ? s.local : 'unknown';
-    if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Audio stays on this computer.'; }
-    else {
-      note.className = 'fine engine cloud';
-      note.appendChild(document.createTextNode('Audio goes to Google to become text. Made-up patients only. '));
-      if (local === 'downloadable' || local === 'downloading') note.appendChild(el('button', { type: 'button', class: 'quiet', text: local === 'downloading' ? 'Installing…' : 'Keep audio on this computer', onclick: async () => { toast('Downloading…', 6000); const ok = await recog.installLocal(); toast(ok ? 'On-device recognition is ready.' : 'Could not install on-device recognition.'); } }));
-    }
+    note.className = 'fine engine cloud';
+    note.textContent = 'Audio goes to Google to become text. Made-up patients only.';
     if (s && s.error) {
       const msg = { 'not-allowed': 'The microphone was blocked. Allow it for this page in the address bar, then try again.', 'service-not-allowed': 'Speech recognition is not allowed in this browser window.', 'audio-capture': 'No microphone was found.', network: 'The speech service could not be reached.' }[s.error];
       if (msg) toast(msg, 6000);
@@ -498,7 +566,6 @@
       onState: micUI,
     });
     micUI(null);
-    if (CH.speech.supported) recog.checkLocal();
 
     $('#micBtn').addEventListener('click', () => {
       if (!CH.speech.supported) return;
@@ -524,17 +591,26 @@
       e.preventDefault();
       const box = $('#typeBox');
       if (!box.value.trim()) return;
-      const parts = hearAll(box.value, 'typed').parts;
-      box.value = '';
+      const typed = box.value, parts = hearAll(typed, 'typed', midway).parts;
+      midway = false; box.value = '';
+      // nothing in it was understood: leave the words there to be put right
+      const now = state.log[state.log.length - 1], rs = now ? [].concat.apply([], state.log.filter(x => x.batch === now.batch).map(x => x.results)) : [];
+      if (CH.drawOnly && now && CH.modes.get() !== 'peds' && rs.length && rs.every(r => r.kind === 'context' || r.kind === 'unparsed' && r.why !== 'charting' && r.why !== 'held') && rs.some(r => r.kind === 'unparsed')) { box.value = typed; box.select(); }
       const hint = $('#typeHint');
       if (hint) hint.textContent = 'Read ' + parts.length + (parts.length === 1 ? ' line' : ' lines') + ' at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '';
     });
     // chart each finding as its sentence is finished, so the words and the drawing keep pace with each other
+    // sentences read this way are one entry until Enter, so what was not understood in the first is still on screen after the second
+    let midway = false;
+    // half a sentence survives a reload
+    const DRAFT = 'iclock.draft', keepDraft = () => { try { sessionStorage.setItem(DRAFT, $('#typeBox').value); } catch (e) { /* not kept */ } };
+    try { $('#typeBox').value = sessionStorage.getItem(DRAFT) || ''; } catch (e) { /* nothing kept */ }
+    window.addEventListener('pagehide', keepDraft);
     $('#typeBox').addEventListener('input', () => {
       // a sentence is finished when its period or semicolon is followed by a space, or by a new line ("0.3" is not an end)
       const box = $('#typeBox'), m = box.value.match(/^([\s\S]*(?:[.;]\s|\n))([^\n]*)$/);
-      if (!m || !m[1].replace(/[.;\s]/g, '')) return;
-      hearAll(m[1], 'typed');
+      if (!m || !m[1].replace(/[.;\s]/g, '') || /\b(?:vs|approx|sup|inf|temp|nas|assoc|bilat|mod|hem|vit|dr)\.\s$/i.test(m[1])) return;
+      hearAll(m[1], 'typed', midway); midway = true;
       box.value = m[2].replace(/^\s+/, '');
       const hint = $('#typeHint'); if (hint) hint.textContent = 'Press Enter to draw';
     });
@@ -543,7 +619,14 @@
     });
     $('#undoBtn').addEventListener('click', () => store.undo());
     $('#redoBtn').addEventListener('click', () => store.redo());
-    $$('#eyeInd button').forEach(b => b.addEventListener('click', () => store.setContext({ eye: b.dataset.eye })));
+    $$('#eyeInd button').forEach(b => b.addEventListener('click', () => {
+      const asked = CH.drawOnly && !$('#typeBox').value.trim() && whichEye();
+      store.setContext({ eye: b.dataset.eye });
+      if (asked) { hearAll(asked, 'typed'); return; }
+      // it had just asked which eye: that is the answer
+      const now = state.log[state.log.length - 1];
+      if (CH.drawOnly && $('#typeBox').value.trim() && now && now.results.some(r => r.why === 'eye')) $('#typeForm').requestSubmit();
+    }));
 
     const st = state.settings;
     $('#modeHands').checked = st.mode !== 'ptt'; $('#modePtt').checked = st.mode === 'ptt';
@@ -579,8 +662,9 @@
     if (!who) { if (c) c.remove(); return; }
     if (!c) {
       c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
-      c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button>';
+      c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button><button type="button" class="quiet" id="demoStop">Stop demo</button>';
       const bar = document.querySelector('header.bar, .bar'); bar.parentNode.insertBefore(c, bar.nextSibling);
+      c.querySelector('#demoStop').addEventListener('click', () => { if (playing) finishDemo(); });
       c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted) hush(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
     }
     c.dataset.who = who; c.dataset.kind = kind;
@@ -588,35 +672,50 @@
     c.querySelector('.cap-tag').textContent = kind === 'talk' ? 'Skipped' : 'Drawn';
     c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute';
   }
+  let finishDemo = null;
+  /** Typing or talking during the demo ends it, and goes on with the person's own drawing. */
+  function interruptDemo() {
+    const had = finishDemo && finishDemo(true);
+    if (!had) store.clearDrawing();
+  }
   async function playDemo() {
     const btn = $('#demoBtn');
-    if (playing) { playing = false; hush(); return; }
+    if (playing) { finishDemo(); return; }
     playing = true; btn.textContent = 'Stop demo';
-    showView('chart');
+    const mine = store.beginDemo();   // whatever is on screen comes back with one Undo
+    let over = false;
+    finishDemo = quiet => {
+      if (over) return false;
+      over = true; playing = false; hush(); caption(null); $('#interim').textContent = ''; btn.textContent = 'Play demo';
+      const kept = store.endDemo(mine);
+      // the person's own drawing comes back by itself
+      if (kept) { store.undo(); state.redo = []; renderHeader(); if (!quiet) toast('Your drawing is back'); }
+      return kept;
+    };
+    if (CH.modes) CH.modes.set('retina');
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    showView('chart'); window.scrollTo(0, 0);
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
     const at = name => 'audio/' + key + '/' + name + '.mp3?v=21';
-    for (let i = 0; i < lines.length && playing; i++) {
+    for (let i = 0; i < lines.length && playing && !over; i++) {
       // the talk in the room first: heard, shown, and left off the chart
-      let j = 0; for (const t of (chat[i] || [])) { if (!playing) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
-      if (!playing) break;
+      let j = 0; for (const t of (chat[i] || [])) { if (!playing || over) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
+      if (!playing || over) break;
       const line = lines[i];
       if (CH.drawOnly && !store.draws(line)) continue;
       caption('Doctor', line, 'call');
       const spoken = say(line, 'Doctor', at('c' + i));
-      for (let k = 1; k <= line.length && playing; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
+      for (let k = 1; k <= line.length && playing && !over; k += 3) { interim.textContent = line.slice(0, k); await wait(16); }
       interim.textContent = line;
       await spoken;
-      if (!playing) break;
+      if (!playing || over) break;
       interim.textContent = '';
       hear(line, 'demo');
       await wait(500);
     }
-    interim.textContent = '';
-    hush();
-    caption(null);
-    playing = false; btn.textContent = 'Play demo';
+    if (!over) finishDemo();
   }
 
   /* ══ Note and exports ═════════════════════════════════════════════ */
@@ -668,14 +767,16 @@
     v.innerHTML = '';
     const prof = state.profile;
     const save = () => store.saveProfile();
+    // what the phrases were a moment ago, for the Undo in the message
+    const keepProfile = () => { const was = JSON.stringify(state.profile); return () => { state.profile = JSON.parse(was); store.saveProfile(); buildMacros(); }; };
 
     v.appendChild(el('div', { class: 'view-head' },
       el('div', null, el('h2', { text: 'My phrases' }), el('p', { class: 'lede', text: 'Say something you already tell patients, and EyeClock fills in the findings.' })),
       el('div', { class: 'btns' },
         el('button', { type: 'button', text: 'Add a phrase', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New phrase', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
         el('button', { type: 'button', class: 'quiet', text: 'Save to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
-        el('label', { class: 'quiet', style: CH.drawOnly ? 'cursor:pointer;color:var(--accent)' : 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a file', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a EyeClock profile.'); } }; rd.readAsText(f); } })),
-        el('button', { type: 'button', class: 'quiet', text: 'Reset', onclick: () => { store.resetProfile(); buildMacros(); } }))));
+        el('label', { class: 'quiet', style: CH.drawOnly ? 'cursor:pointer;color:var(--accent)' : 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a file', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); const back = keepProfile(); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Phrases loaded', 10000, back); } catch (err) { toast('That file has no EyeClock phrases in it'); } }; rd.readAsText(f); } })),
+        el('button', { type: 'button', class: 'quiet', text: 'Reset', onclick: () => { const back = keepProfile(); store.resetProfile(); buildMacros(); toast('Your phrases were reset', 10000, back); } }))));
 
     const out = el('div', { class: 'out chips' });
     const tester = el('input', { type: 'text', id: 'testPhrase', autocomplete: 'off', spellcheck: 'false' });
@@ -701,7 +802,7 @@
       list.appendChild(el('div', { class: 'macro' },
         el('div', { class: 'macro-top' },
           el('input', { type: 'checkbox', checked: m.enabled !== false, 'aria-label': 'Enabled', id: 'mc-' + m.id, onchange: e => { m.enabled = e.target.checked; save(); } }), name,
-          el('button', { type: 'button', class: 'quiet danger', text: 'Delete', onclick: () => { prof.macros.splice(idx, 1); save(); buildMacros(); } })),
+          el('button', { type: 'button', class: 'quiet danger', text: 'Delete', onclick: () => { const back = keepProfile(); prof.macros.splice(idx, 1); save(); buildMacros(); toast('Phrase deleted', 10000, back); } })),
         el('div', { class: 'macro-grid' },
           el('label', null, 'When I say (commas between versions, {eye} for either eye)', trig),
           el('label', null, 'Write this', exp))));
@@ -714,11 +815,11 @@
         el('input', { type: 'text', value: c.heard, 'aria-label': 'Heard', id: 'ch-' + i, spellcheck: 'false', onchange: e => { c.heard = e.target.value; save(); } }),
         el('span', { class: 'arrow', text: '→' }),
         el('input', { type: 'text', value: c.meant, 'aria-label': 'Meant', id: 'cm-' + i, spellcheck: 'false', onchange: e => { c.meant = e.target.value; save(); } }),
-        el('button', { type: 'button', class: 'quiet danger', text: '×', 'aria-label': 'Delete correction', onclick: () => { prof.corrections.splice(i, 1); save(); drawCorr(); } }))));
+        el('button', { type: 'button', class: 'quiet danger', text: '×', 'aria-label': 'Delete correction', onclick: () => { const back = keepProfile(); prof.corrections.splice(i, 1); save(); drawCorr(); toast('Correction deleted', 10000, back); } }))));
     };
     drawCorr();
     v.appendChild(el('div', { class: 'cols' }, list,
-      el('div', null, el('h3', { text: 'Misheard words' }), el('p', { class: 'fine', text: 'What it hears, then what you meant' }),
+      el('details', { class: 'misheard' }, el('summary', { text: 'Misheard words' }), el('p', { class: 'fine', text: 'What it hears, then what you meant' }),
         el('div', { style: 'margin:8px 0' }, el('button', { type: 'button', text: 'Add a correction', onclick: () => { prof.corrections.unshift({ heard: '', meant: '' }); save(); drawCorr(); } })), corr)));
   }
 
@@ -788,7 +889,7 @@
       ['other eye', 'switches eye'],
       ['stop listening', 'turns the microphone off'],
       ['read that back', 'repeats the last entry aloud'],
-    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag a finding on the drawing, or type in any box.' })));
+    ], el('p', { class: 'fine', style: 'margin-top:8px', text: 'You can also drag a finding on the drawing, or select it in the list and use the arrow keys.' })));
     const vocab = chart => {
       const d = el('div', { class: 'vocab' });
       Object.keys(CH.lesions).map(k => CH.lesions[k]).filter(l => l.chart === chart).sort((a, b) => a.label.localeCompare(b.label)).forEach(l => d.appendChild(el('div', null, l.label + ' ', el('small', { text: l.say.slice(0, 2).filter(x => x !== l.label.toLowerCase()).join(' · ') }))));
@@ -864,5 +965,6 @@
     window.addEventListener('hashchange', fromHash);
   }
 
+  CH.toast = toast;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

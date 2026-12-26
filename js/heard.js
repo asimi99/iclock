@@ -169,7 +169,7 @@
     // "tear 5 o'clock": the same with the "at" left out
     t = t.replace(/\b(HST|tears?|holes?|breaks?|lattice|tufts?|scars?|nevus|CHRPE)\s+(?=(?:1[0-2]|[1-9])(?::30)?\s*o'clock\b)/gi, '$1 at ');
     // "HST 11", "lattice 5": a bare number after a lesion is its clock hour
-    t = t.replace(/\b(HST|horseshoe tears?|flap tears?|tears?|holes?|breaks?|lattice|tufts?|scars?|nevus|CHRPE)\s+(1[0-2]|[1-9])(:30)?(?=\s*(?:[,.;)]|$|and\b|with\b|right eye|left eye|both eyes))/gi, "$1 at $2$3 o'clock");
+    t = t.replace(/\b(HST|horseshoe tears?|flap tears?|tears?|holes?|breaks?|lattice|tufts?|scars?|nevus|CHRPE)\s+(1[0-2]|[1-9])(:30)?(?=\s*(?:[,;)]|\.(?!\d)|$|and\b|with\b|right eye|left eye|both eyes))/gi, "$1 at $2$3 o'clock");
     // "another one at 7": in the same breath it is one more place, at the start of a sentence it waits for the last finding
     t = t.replace(/(^|[.;\n]\s*)(?:and\s+|then\s+|also\s+|plus\s+)*(?:there(?:'s| is)\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(one|tear|hole|break|patch))?\s+(?=at\b|from\b|\d)/gi, function (m0, pre, noun) { return pre + 'anotherone' + (noun && noun !== 'one' ? '_' + noun.toLowerCase() : '') + ' '; });
     t = t.replace(/[\s,]+(?:and\s+)?(?:another|a second|a third|a fourth|one more|a further)(?:\s+(?:one|tear|hole|break|patch))?\s+(?=at\b|from\b|\d)/gi, ' and ');
@@ -206,7 +206,7 @@
     t = t.replace(/[\s,.;]+(?:and\s+)?(?:then\s+)?(?:there(?:'s| is)\s+)?(?:some\s+|a (?:little|small|shallow)\s+|a cuff of\s+|shallow\s+|surrounding\s+)*(?:subretinal\s+)?(?:fluid|srf)\s+(?:around|surrounding|about)\s+(?:it|this|that)\b/gi, ' with subretinal fluid');
     // the tear film, and the front of the eye
     t = t.replace(/\btears?\s+(?:are|is|were|look|looks|appear|appears)\b(?!\s+(?:(?:now|well|already|still|not|also|fully|both|all)\s+)*(?:lasered|treated|sealed|surrounded|at\b|located|open|untreated|unsealed))[^.,;\n]*/gi, ' ').replace(/\b(?:tearing|teary)\b[^.,;\n]*/gi, ' ')
-         .replace(/\b(?:sub)?conjunctival\s+\w+[^.,;\n]*/gi, ' ').replace(/\bhyphema\b[^.,;\n]*/gi, ' ');
+         .replace(/\b(?:sub)?conjunctival\s+\w+[^.,;\n]*/gi, ' ').replace(/\bhyphema\b(?:[^.,;\n]|\.(?=\d))*/gi, ' ');
     // "worse on the left" after both eyes compares them, and "inferior retina is attached" is not where the detachment is
     if (/\bboth eyes\b/i.test(t)) t = t.replace(/\bworse\s+(?:in|on)\s+(?:the\s+)?(right|left)(?:\s+eye)?\b(?!\s+than)/gi, function (m, e) { return 'worse' + e.toLowerCase(); });
     t = t.replace(/[\s,]*\b(?:and\s+|but\s+)?(?:the\s+)?(?:superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|upper|lower)\s+(?:retina|periphery|half|quadrant)\s+(?:is|was|looks|appears|remains?|stays?)\s+(?:still\s+)?(?:attached|flat|spared|uninvolved)\b/gi, ' ');
@@ -219,7 +219,7 @@
     t = t.replace(/\b(?:i\s+)?(?:do not|don't|did not|didn't|cannot|can't|can not|could not|couldn't|unable to|not able to|failed to|never)\s+(?:see|find|found|identify|appreciate|detect|visuali[sz]e|make out|locate|view)\b[^.;\n]*/gi, ' ')
          .replace(/[^.,;\n]*\b(?:ruled out|excluded)\b[^.,;\n]*/gi, ' ');
     // only suspected: kept as text, never drawn
-    t = t.replace(new RegExp('\\b(?:possible|possibly a|probable|questionable|equivocal|doubtful|suspicious|may have|might have|might be|may be|could be|could have|query)\\s*(?:(?:an?|some|small|tiny|early|subtle|new)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; })
+    t = t.replace(new RegExp('\\b(?:possible|possibly a|probable|questionable|equivocal|doubtful|suspicious|may have|might have|might be|may be|could be|could have|query)\\s*(?:(?:an?|some|small|tiny|early|subtle|new|shallow|flat|localized|focal|mild|trace|faint|peripheral|superior|inferior|nasal|temporal|superotemporal|inferotemporal|superonasal|inferonasal|chronic)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; })
          .replace(new RegExp('(^|\\s)\\?\\s*(?:(?:an?|some|small|tiny|early|subtle|new)\\s+){0,3}' + L + '[^.,;\\n]*', 'gi'), function (m) { if (notes) notes.push(m.replace(/\s+/g, ' ').trim()); return ' '; });
     // symptoms, history, other people, advice and plans
     t = t.replace(/\b(?:reports?|reported|complains? of|complaining of|c\/o|describes?|noticed?|noticing|experiencing|presents? with|presented with|symptoms? of|signs and symptoms|warning signs|precautions)\b[^.;\n]*/gi, ' ')
@@ -237,7 +237,7 @@
          .replace(/[\s,;.]+(?:no|nope|sorry|actually|i meant?|i mean)?[\s,]*(?:that(?:'s| is| was)|it(?:'s| is| was))\s+(?:in\s+|on\s+)?the\s+(right|left)(?:\s+(?:one|side))?(?=\s*(?:[.,;]|$))/gi, '. swapto_$1. ');
     t = t.replace(/[\s,;.]+(?:no|nope|sorry|actually|i meant?|i mean|wrong eye|that(?:'s| is| was)|it(?:'s| is| was)|that should be|should be)[\s,]+(?:(?:in|on|for)\s+)?(?:the\s+)?(right|left) eye(?=\s*(?:[.,;]|$))/gi, '. swapto_$1. ')
          .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?same(?:\s+(?:thing|findings?|picture))?\s+(?:in|on|for|with)\s+(?:the\s+)?(right|left)(?:\s+eye|\s+side)?\b/gi, '. copyto_$1. ')
-         .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?(right|left) eye\s+(?:has|shows|is|with|had)?\s*(?:the\s+|exactly the\s+)?(?:same|similar|identical)\b(?:\s+(?:thing|findings?))?/gi, '. copyto_$1. ')
+         .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?(right|left) eye\s+(?:has|shows|is|with|had)?\s*(?:the\s+|exactly the\s+)?(?:same|similar|identical)\b(?:\s+(?:thing|findings?))?/gi, '. copyall_$1. ')
          .replace(/[\s,;.]+(?:ditto|likewise|similarly)\s+(?:(?:in|on|for)\s+)?(?:the\s+)?(right|left)(?:\s+eye|\s+side)?\b/gi, '. copyto_$1. ')
          // "and so does the left", "as does the right eye", "and the left as well"
          .replace(/[\s,;.]+(?:and\s+)?(?:so|as)\s+(?:does|is|has|do|did)\s+(?:the\s+)?(right|left)(?:\s+eye|\s+side|\s+one)?(?=[\s,.;]|$)/gi, '. copyto_$1. ')
@@ -266,7 +266,7 @@
     }
     return p1[b.length];
   }
-  var KNOWN = null, TARGETS = null;
+  var KNOWN = null, TARGETS = null, EVERYDAY = {};
   function words() {
     if (KNOWN) return; KNOWN = {}; TARGETS = [];
     function add(t, target) { String(t).toLowerCase().split(/[^a-z']+/).forEach(function (w) { if (!w) return; if (target && w.length >= 5 && !KNOWN[w]) TARGETS.push(w); KNOWN[w] = 1; }); }
@@ -275,8 +275,10 @@
     add('staphyloma staphylomas lacquer crack cracks roth spots cmv viral toxoplasma herpetic retinitis chorioretinitis choroiditis vasculitis vitritis snowball snowballs snowbank snowbanks snowbanking retinoblastoma sclopetaria commotio retinae angioid streak streaks rupture papilledema optic pit myopic');
     add('right left both eyes other fellow there their these those which where with without from through until about around between within inside outside along across actually sorry wait scratch another same also then that this have has had were was been being small large tiny shallow flat fresh chronic single multiple several scattered three four five seven eight nine eleven twelve thirty about approximately roughly just near next beside above below upper lower half full fill percent degrees measuring size sized disc discs diameter diameters millimeter millimeters millimetre millimetres micron microns clock hour hours lasered treated sealed laser normal clear quiet attached detached involving sparing threatening looks seen noted view exam dilated lettuce tare tier whole write side fundus retina nerve optic fovea central centrally peripheral possible probable questionable suspected history previous previously prior status post peel repair closed resolved removed absorbed negative positive sign signs fluid blood heme vessel vessels bridging traction rolled edge edges margin border flap base apex macular pole stop listening insert into note patient undo delete remove make move change extend bigger smaller larger more less than worse better greater macroaneurysm macroaneurysms exudative tractional rhegmatogenous serous hemorrhagic haemorrhagic pigmentary neovascular proliferative diabetic hypertensive vascular occlusion ischemic ischaemic atrophy dystrophy degenerative inflammatory vitritis retinitis choroiditis uveitis papilledema glaucoma cataract pseudophakic phakic aphakic cornea lens iris pupil sclera scleral choroid choroidal hyaloid subhyaloid intraretinal preretinal epiretinal vitrectomy retinopexy cryotherapy photocoagulation panretinal injection membrane membranes');
   }
+  // everyday words that sit a letter or two from a retina word
+  'sphincter layer layers outer inner leaf proliferation venous beading spicule spicules trace track train trade tract traced threaten threatened threatening threatens hypertropia hypotropia hyperopia patient patent posture place placed plate please print point power present presents pressure previous proper pupil quarter ratio regular round second several severe sheen shape sharp shift shows since slight slightly small smooth space stable stage start state still stretch strong study style surface surgery surrounding table taken temple tender tested thick thickness thinning tissue total touch toxic trauma trial under unable upper usual value vision visit visual watch water weeks white width wound yellow colour color consistent consistently dense diffuse distance early eccentric extent faint field flow focal follow following front grade green group heavy light limited little lower major margin margins mature medium mild minimal minor moderate months nearly newly normal object onset order outer overlying pain partial patch patches pattern paler pinkish pupils raised rapid recent reduced region related remain remains result cells flare intact palsy abduct abduction adduction elevation depression restriction duction ductions versions overaction underaction oblique rectus esotropia exotropia tilted tilt'.split(' ').forEach(function (w) { EVERYDAY[w] = 1; });
   function spell(w) {
-    words(); var l = w.toLowerCase(); if (KNOWN[l] || KNOWN[l.replace(/'?s$/, '')] || l.length < 4) return w;
+    words(); var l = w.toLowerCase(); if (KNOWN[l] || EVERYDAY[l] || KNOWN[l.replace(/'?s$/, '')] || l.length < 4) return w;
     var max = l.length >= 7 ? 2 : 1, best = null, bd = max + 1;
     for (var i = 0; i < TARGETS.length; i++) { var x = TARGETS[i]; if (x[0] !== l[0] && x[1] !== l[1]) continue; var d = dist(l, x, max); if (d < bd) { bd = d; best = x; if (d === 1) break; } }
     if (best && /(?:ive|al|ic|ed|ing|ly|ous|ary|itis|osis|opathy)$/.test(l) && !new RegExp('(?:ive|al|ic|ed|ing|ly|ous|ary|itis|osis|opathy)$').test(best) && l.slice(0, 4) === best.slice(0, 4) && l.length > best.length) return w;   // another form of the word, not a slip
@@ -346,6 +348,9 @@
         if (/^\s*(?:,|and|,\s*and|&)\s*$/i.test(c.slice(ms[i - 1].end, ms[i].index))) c = c.slice(0, ms[i - 1].end) + ', ' + owner.text + ' ' + c.slice(ms[i].index);
       }
     }
+    // "lattice from 5 to 7 with two atrophic holes at 6": the number and the hour are the holes', so they get a call-out of their own
+    var two = c.match(new RegExp('^((?:right eye|left eye|both eyes)\\b)(.*?\\b' + L + '\\b.*?\\b\\d.*?)\\s+(?:with|and)\\s+((?:\\d+|an?|one|two|three|four|five|several|multiple|a few|few)\\s+(?:[a-z-]+\\s+){0,2}?' + L + '\\s+(?:at|from)\\s+\\d.*)$', 'i'));
+    if (two && !/\b(?:laser|fluid|srf)\b/i.test(two[3])) return clause(two[1] + two[2]) + '. ' + clause(two[1] + ' ' + two[3]);
     // a full-thickness tear at the macula is a macular hole, never a horseshoe tear
     c = c.replace(/\b(?:full[\s-]?thickness\s+)?(?:macular\s+(?:tear|break)|(?:tear|hole|break)\s+(?:of|in|at|on|through)\s+the\s+macula)\b/gi, 'full thickness macular hole')
          .replace(/\bfull[\s-]?thickness\s+(?:retinal\s+)?(?:tear|hole|break)\s+(?:of|in|at|on)\s+the\s+(?:fovea|centre|center)\b/gi, 'full thickness macular hole');
@@ -372,7 +377,7 @@
   // grammar does not know, the text goes through as typed.
   root.CH.typed = function (text) {
     var t = String(text || '');
-    try { var c0 = tidy(t), c = c0.replace(/(\d(?:\s*o'clock)?)\s*[.;]\s*anotherone(?:_[a-z]+)?\s+(?:at\s+)?(?=\d)/gi, '$1 and '); if (c !== c0) c = tidy(c); if (c && !/\b(?:copyto_|swapto_|cleareye_|anotherone)/.test(c)) t = c; } catch (e) {}
+    try { var c0 = tidy(t), c = c0.replace(/(\d(?:\s*o'clock)?)\s*[.;]\s*anotherone(?:_[a-z]+)?\s+(?:at\s+)?(?=\d)/gi, '$1 and '); if (c !== c0) c = tidy(c); if (c && !/\banotherone/.test(c)) t = c; } catch (e) {}
     return t.split(/[.;\n]+(?=\s|$)|\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
   };
 

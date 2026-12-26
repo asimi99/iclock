@@ -945,6 +945,10 @@
     const pts = blobPts(c.x, c.y, rx, ry, c.rnd, 9, 0.2);
     const d = smooth(pts, true), black = ink('black');
     const pale = !c.fillKey || c.fillKey === 'black';
+    if (c.spare) {   // atrophy round a fovea that is still there: a ring, with nothing drawn on the fovea
+      const hole = smooth(blobPts(c.x, c.y, rx * 0.42, ry * 0.42, c.rnd, 7, 0.12), true);
+      return { body: '<path d="' + d + ' ' + hole + '" fill-rule="evenodd" fill="' + ink('paper') + '" stroke="none"/><path d="' + d + ' ' + hole + '" fill-rule="evenodd" fill="' + c.fill + '" fill-opacity="0.26" stroke="' + (c.stroke || black) + '" stroke-width="1.5" stroke-linejoin="round"/>', fp: fpCircle(c.x, c.y, Math.max(rx, ry) * 1.16) };
+    }
     let body = '<path d="' + d + '" fill="' + ink('paper') + '" stroke="none"/>';
     if (!pale) body += '<path d="' + d + '" fill="' + c.fill + '" fill-opacity="0.26" stroke="none"/>';
     body += '<path d="' + d + '" fill="none" stroke="' + (c.stroke || black) + '" stroke-width="1.5" stroke-linejoin="round"/>';
@@ -1530,8 +1534,17 @@
     if (!g || g.placed === false || !isNum(g.x) || !isNum(g.y)) return null;
     const c = makeCtx(f, def, g, eye);
     const glyph = def && def.glyph;
+    c.spare = f.type === 'ga' && ((f.attrs && f.attrs.says) || []).indexOf('sparing the fovea') >= 0;
     const fn = glyph && Object.prototype.hasOwnProperty.call(G, glyph) ? G[glyph] : fallbackGlyph;
     const res = fn(c);
+    // "dot blot hemorrhages in all four quadrants": a patch in each, not one patch at the top
+    if (g.full && def && def.geom === 'point' && f.loc && f.loc.clock == null) {
+      const each = [1.5, 4.5, 7.5, 10.5].map(h => {
+        const q = Object.assign({}, f, { loc: Object.assign({}, f.loc, { full: false, clock: h, clockFrom: null, clockTo: null, quadrant: null }) });
+        return fn(makeCtx(q, def, CH.geo.resolveFundus(q), eye));
+      });
+      res.body = each.map(e => e.body).join(''); res.fp = each[0].fp; res.anchor = each[0].anchor; res.obst = [].concat.apply([], each.map(e => e.obst || (e.fp.k === 'c' ? [{ x: e.fp.x, y: e.fp.y, r: e.fp.r }] : []))); res.cue = null;
+    }
     const fp = res.fp;
     const said = labels && f.id != null ? labels[f.id] : null;
     // A treated lesion carries a ring of laser dots; the callout and its neighbours keep clear of it.

@@ -37,9 +37,17 @@
   function parse(text) {
     var m = blank();
     var s = numbers(String(text || '').toLowerCase().replace(/[−–—]/g, '-').replace(/prism diopters?|prism dioptres?|diopters?|dioptres?|\bpd\b|Δ/g, ' ').replace(/\bo'?clock\b/g, ' '));
+    s = s.replace(/\b(?:worse|greater|more|increases|increasing)\s+(?=(?:(?:in|on|to)\s+)?(?:the\s+)?(?:(?:right|left|up|down)\s?gaze|near|distance)\s+(?:to\s+)?\d)/g, '');
+    s = s.replace(/\b(r|l)(et|xt)\b/g, function (x, e, d) { return (e === 'r' ? 'right ' : 'left ') + d; });
     s = s.replace(/\b(r|l)(so|io|sr|ir|mr|lr)\b/g, function (x, e, mu) { return (e === 'r' ? 'right ' : 'left ') + mu; });
-    var clauses = s.split(/[.;\n]+|,|\band then\b|\bthen\b/).map(function (c) { return c.trim(); }).filter(Boolean);
-    var cur = 'primary';
+    var clauses;
+    s = s.replace(/\b(overaction|underaction|limitation|restriction|palsy|weakness)\s+of\s+(?:the\s+)?/g, '$1 ').replace(/\b(?:sixth|6th)\s+(?:cranial\s+)?nerve\s+palsy\b/g, 'lateral rectus palsy');
+    clauses = [];
+    s.split(/[.;\n]+|,|\band then\b|\bthen\b/).map(function (c) { return c.trim(); }).filter(Boolean).forEach(function (c) {
+      // "left lateral rectus palsy, minus 3": the amount belongs to the muscle before it
+      if (/^(?:plus|minus|[+-])\s*[0-4]$/.test(c) && clauses.length && !/[0-4]\s*$/.test(clauses[clauses.length - 1])) clauses[clauses.length - 1] += ' ' + c; else clauses.push(c);
+    });
+    var lastType = null, cur = 'primary';
     clauses.forEach(function (c) {
       var used = false, rest = c;
       if (/\b(?:full versions|versions full|full ductions|ductions full|full motility|motility full|full eoms?|eoms? full|full extraocular movements)\b/.test(c)) { m.full = true; used = true; rest = rest.replace(/\b(?:full versions|versions full|full ductions|ductions full|full motility|motility full|full eoms?|eoms? full|full extraocular movements)\b/, ' '); }
@@ -53,8 +61,25 @@
         var val = neg ? -n : n, eyes = v[1] === 'right' || v[1] === 'od' ? ['OD'] : v[1] === 'left' || v[1] === 'os' ? ['OS'] : v[1] === 'both' ? ['OD', 'OS'] : null;
         if (!eyes) continue;
         eyes.forEach(function (e) { m.vers[e][mu] = val; });
-        used = true; rest = rest.replace(v[0], ' ');
+        used = true; rest = rest.replace(v[0], ' ').replace(/\b(?:over ?action|under ?action|limitation|restriction|palsy|weakness)\b/, ' ');
       }
+      // one eye moves fully: nothing to mark there
+      if (/^(?:(?:the )?(?:right|left)(?: eye)?|od|os)(?: is| moves)? (?:full|fully|normal)$/.test(c)) return;
+      // the same said another way round: "-2 abduction deficit OS", "IO overaction 2+ OD", "OS LR -2". Abduction is read at the
+      // lateral rectus and adduction at the medial rectus, where the chart has a place for them
+      // "elevation in adduction" is a gaze between two muscles: said back, not guessed
+      var mw = !used && !/\b(?:elevat|depress)\w*\b/.test(c) && c.match(/\b(superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|sr|ir|mr|lr|so|io|abduction|adduction|abduct|adduct)\b/), ew = mw && c.match(/\b(?:(right|left)(?! gaze| head| tilt)|(od)|(os)|(both|ou))\b/), nw = mw && c.match(/(plus|minus|[+-])\s*([0-4])\b|\b([0-4])\s*(\+|plus\b|minus\b|-(?!\d))/);
+      if (mw && ew && nw) {
+        var sg = nw[1] || nw[4], less = /minus|-/.test(sg), va = +(nw[2] || nw[3]);
+        if (!less && /\b(?:deficit|under ?action|limitation|limited|restriction|restricted|palsy|weakness|ua)\b/.test(c)) less = true;
+        var mu2 = /^ab/.test(mw[1]) ? 'LR' : /^ad/.test(mw[1]) ? 'MR' : MUS[mw[1]];
+        (ew[1] === 'right' || ew[2] ? ['OD'] : ew[1] === 'left' || ew[3] ? ['OS'] : ['OD', 'OS']).forEach(function (e) { m.vers[e][mu2] = less ? -va : va; });
+        used = true;
+        rest = rest.replace(nw[0], ' ').replace(new RegExp('\\b' + mw[0] + '\\b'), ' ').replace(new RegExp('\\b' + ew[0] + '\\b'), ' ').replace(/\b(?:deficit|over ?action|under ?action|limitation|limited|restriction|restricted|palsy|weakness|oa|ua|eye|grade)\b/g, ' ');
+      }
+      // "6 LHT worse on right gaze": how much worse was not said, so the number stays where it was measured
+      var worse = rest.match(/\b(?:worse|worst|greater|greatest|increas\w*|more|bigger|larger)\s+(?:in|on|at|with|to)\s+(?:the\s+)?([a-z ]+)$/);
+      if (worse && /\d/.test(rest.slice(0, worse.index))) { rest = rest.slice(0, worse.index); m.missed.push(worse[0].trim()); }
       // position named in this clause (the first one found, longest phrases first)
       var here = null, at = Infinity;
       POSRE.forEach(function (p) { var k = rest.search(p[0]); if (k >= 0 && k < at && !(here && here.len > 0 && k === at)) { at = k; here = { key: p[1] }; } });
@@ -80,6 +105,11 @@
         var cutFrom = before ? hit.idx - before[0].length : hit.idx, cutTo = hit.idx + hit.len + (after && !before ? after[0].length : 0);
         rest = rest.slice(0, Math.max(0, cutFrom)) + ' ' + rest.slice(cutTo);
       }
+      // "35 ET in primary, 40 on left gaze": the same deviation, another amount
+      var again = !found && !used && here && lastType && rest.match(/^\s*(?:is\s+|and\s+|it'?s\s+|in\s+|on\s+|at\s+)?(?:the\s+)?(\d{1,2})\s*(?:in|on|at)?\s*$/);
+      if (again && /H/.test(lastType)) { d.v = lastType; d.vn = +again[1]; found = true; rest = ' '; }
+      else if (again) { d.h = lastType; d.hn = +again[1]; found = true; rest = ' '; }
+      if (found && (d.h || d.v)) lastType = d.h || d.v;
       if (found) { m.dev[cur] = d; used = true; }
       var left = rest.replace(/\b(?:in|at|on|the|with|and|of|is|was|measures?|measuring|there|a|an|to|gaze|position|deviation|eye|eyes|both|right|left|alternating|versions?|sc|cc)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
       if (!used || left.length > 2) { if (left.length > 2 || !used) m.missed.push(c); }

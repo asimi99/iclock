@@ -211,7 +211,7 @@
   add('laser_scars', { chart: 'fundus', cat: 'scar', label: 'Laser scars', geom: 'arc', glyph: 'laser', ink: { fill: 'black', stroke: 'black' }, zone: 'ant_equator', size: { w: 1, unit: 'ch' }, say: ['laser retinopexy scars', 'laser retinopexy', 'barrier laser', 'laser demarcation', 'laser scars', 'laser scar', 'focal laser scars', 'laser'] });
   add('prp', { chart: 'fundus', cat: 'scar', label: 'Panretinal laser scars', abbr: 'PRP', geom: 'global', glyph: 'prp', ink: { fill: 'black', stroke: 'black' }, say: ['panretinal photocoagulation scars', 'panretinal photocoagulation', 'pan retinal photocoagulation', 'panretinal laser', 'prp scars', 'prp'] });
   add('cryo_scar', { chart: 'fundus', cat: 'scar', label: 'Cryotherapy scar', geom: 'point', glyph: 'stipple', ink: { fill: 'black', stroke: 'black' }, zone: 'ant_equator', size: { w: 1.5, unit: 'DD' }, say: ['cryotherapy scars', 'cryotherapy scar', 'cryo scars', 'cryo scar', 'cryopexy scar', 'cryopexy'] });
-  add('cr_scar', { chart: 'fundus', cat: 'scar', label: 'Chorioretinal scar', geom: 'point', glyph: 'scar', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, say: ['chorioretinal scars', 'chorioretinal scar', 'chorioretinal atrophy', 'cr scar', 'pigmented scar'], sayCtx: ['scar', 'scars'] });
+  add('cr_scar', { chart: 'fundus', cat: 'scar', label: 'Chorioretinal scar', geom: 'point', glyph: 'scar', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, called: { 'disciform scar': 'Disciform scar' }, say: ['disciform scars', 'disciform scar', 'chorioretinal scars', 'chorioretinal scar', 'chorioretinal atrophy', 'cr scar', 'pigmented scar'], sayCtx: ['scar', 'scars'] });
   add('pigment', { chart: 'fundus', cat: 'scar', label: 'Pigment clumping', geom: 'point', glyph: 'stipple', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1, unit: 'DD' }, say: ['pigment clumping', 'pigment clumps', 'pigment clump', 'bone spicules', 'bone spicule pigmentation', 'rpe hyperplasia', 'pigmentary changes', 'pigmentation'] });
   add('chrpe', { chart: 'fundus', cat: 'tumour', label: 'CHRPE', geom: 'point', glyph: 'solid', ink: { fill: 'black', stroke: 'black' }, zone: 'mid_periphery', size: { w: 1.5, unit: 'DD' }, say: ['congenital hypertrophy of the retinal pigment epithelium', 'congenital hypertrophy of the rpe', 'bear tracks', 'chrpe'] });
   add('nevus', { chart: 'fundus', cat: 'tumour', label: 'Choroidal nevus', geom: 'point', glyph: 'solid', ink: { fill: 'brown', stroke: 'brown' }, zone: 'mid_periphery', size: { w: 1.5, unit: 'DD' }, say: ['choroidal nevus', 'choroidal naevus'], sayCtx: ['nevus', 'naevus'] });
@@ -270,7 +270,7 @@
   add('ulcer', { chart: 'anterior', cat: 'cornea', label: 'Corneal ulcer', geom: 'point', glyph: 'ulcer', ink: { fill: 'yellow', stroke: 'green' }, zone: 'paracentral', size: { w: 2, unit: 'mm' }, say: ['corneal ulcer', 'ulcer'] });
   add('corneal_scar', { chart: 'anterior', cat: 'cornea', label: 'Corneal scar', geom: 'point', glyph: 'scar', ink: { fill: 'black', stroke: 'black' }, zone: 'paracentral', size: { w: 2, unit: 'mm' }, say: ['corneal scar', 'stromal scar', 'corneal opacity', 'leukoma', 'leucoma'], sayCtx: ['scar', 'opacity'] });
   add('corneal_edema', { chart: 'anterior', cat: 'cornea', label: 'Corneal edema', geom: 'point', glyph: 'haze', ink: { fill: 'blue' }, zone: 'central', size: { w: 6, unit: 'mm' }, say: ['corneal edema', 'stromal edema', 'epithelial edema', 'microcystic edema'], sayCtx: ['edema'] });
-  add('folds', { chart: 'anterior', cat: 'cornea', label: 'Descemet folds', geom: 'point', glyph: 'folds', ink: { stroke: 'blue' }, zone: 'central', size: { w: 5, unit: 'mm' }, say: ['descemet folds', 'descemet membrane folds', 'descemets folds', 'striae', 'folds'] });
+  add('folds', { chart: 'anterior', cat: 'cornea', label: 'Descemet folds', geom: 'point', glyph: 'folds', ink: { stroke: 'blue' }, zone: 'central', size: { w: 5, unit: 'mm' }, say: ['descemet folds', 'descemet membrane folds', 'descemets folds', 'corneal striae', 'corneal folds'], sayCtx: ['striae', 'folds'] });
   add('corneal_nv', { chart: 'anterior', cat: 'cornea', label: 'Corneal neovascularization', geom: 'arc', glyph: 'vessels_in', ink: { stroke: 'red' }, zone: 'limbus', size: { w: 2, h: 1.5, unit: 'ch' }, say: ['corneal neovascularization', 'corneal vascularization', 'ghost vessels', 'pannus'], sayCtx: ['neovascularization', 'new vessels'] });
   add('foreign_body', { chart: 'anterior', cat: 'cornea', label: 'Foreign body', abbr: 'FB', geom: 'point', glyph: 'solid', ink: { fill: 'black', stroke: 'black' }, zone: 'paracentral', size: { w: 0.7, unit: 'mm' }, say: ['metallic foreign body', 'corneal foreign body', 'foreign body', 'fb'] });
   add('rust_ring', { chart: 'anterior', cat: 'cornea', label: 'Rust ring', geom: 'point', glyph: 'ring', ink: { stroke: 'brown' }, zone: 'paracentral', size: { w: 1, unit: 'mm' }, say: ['rust ring'] });
@@ -489,6 +489,16 @@
     const h = od[q];
     return eye === 'OS' ? geo.normClock(12 - h) : h;
   };
+  /** A place given as a side of the eye ("nasal", "temporal to the fovea") turns over when it is copied to the other eye. A clock hour stays. */
+  geo.turn = function (loc, from, to) {
+    if (!loc || from === to) return loc;
+    if (loc.quadrant && loc.clock != null && loc.clock === geo.quadrantClock(from, loc.quadrant)) loc.clock = geo.quadrantClock(to, loc.quadrant);
+    else if (loc.quadrant && loc.clockFrom != null && geo.normClock(geo.quadrantClock(from, loc.quadrant) - 3) === loc.clockFrom && geo.normClock(geo.quadrantClock(from, loc.quadrant) + 3) === loc.clockTo) {
+      const c = geo.quadrantClock(to, loc.quadrant); loc.clockFrom = geo.normClock(c - 3); loc.clockTo = geo.normClock(c + 3);
+    }
+    if (loc.ref && loc.refSide) loc.ref = Object.assign({}, loc.ref, { dir: geo.quadrantClock(to, loc.refSide) });
+    return loc;
+  };
   /** Quadrant word for a clock hour in a given eye (for the written note). */
   geo.clockQuadrant = function (eye, h) {
     h = geo.normClock(h);
@@ -537,6 +547,7 @@
     let at = loc.at || null;
     let pt = null;
     const zone = loc.zone ? CH.zones.fundus[loc.zone] : null;
+    if (loc.ref && loc.ref.assumed && assumed.indexOf('zone') < 0) assumed.push('zone');
     if (typeof loc.r === 'number') r = loc.r;
     else if (loc.ref && (loc.ref.landmark === 'ora' || loc.ref.landmark === 'equator')) {
       const base = loc.ref.landmark === 'ora' ? FU.R_ORA : FU.R_EQ;

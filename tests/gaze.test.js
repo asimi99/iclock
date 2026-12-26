@@ -48,3 +48,16 @@ test('laterality: the patient\'s right is on the page left', () => {
   assert.ok(s.indexOf('Patient\u2019s right') < s.indexOf('Patient\u2019s left'));
 });
 test('the same words always give the same chart', () => { const t = 'primary 30 ET, RIO +2'; assert.equal(G.svg(G.parse(t)), G.svg(G.parse(t))); });
+test('versions said the other way round', () => {
+  for (const [t, eye, mu, n] of [['-2 abduction deficit OS', 'OS', 'LR', -2], ['OD adduction -1', 'OD', 'MR', -1], ['OS LR -2', 'OS', 'LR', -2], ['overaction of the IO 2+ OD', 'OD', 'IO', 2], ['IO overaction 2+ right eye', 'OD', 'IO', 2], ['limitation of abduction 3 in the left eye'.replace(' 3', ' -3'), 'OS', 'LR', -3]]) {
+    const m = G.parse(t); assert.equal(m.vers[eye][mu], n, t); assert.deepEqual(m.missed, [], t); assert.equal(Object.keys(m.vers[eye === 'OD' ? 'OS' : 'OD']).length, 0, t);
+  }
+  const e = G.parse('-2 elevation in adduction left eye'); assert.equal(Object.keys(e.vers.OS).length, 0); assert.equal(e.missed.length, 1);
+  assert.equal(G.parse('right LR palsy').missed.length, 1);   // no amount given: said back, not guessed
+});
+test('how much, after the muscle, and the same deviation in another gaze', () => {
+  let m = G.parse('left 6th nerve palsy, minus 3'); assert.equal(m.vers.OS.LR, -3); assert.deepEqual(m.missed, []);
+  m = G.parse('overaction of the left inferior oblique +2'); assert.equal(m.vers.OS.IO, 2); assert.deepEqual(m.missed, []);
+  m = G.parse('35 ET in primary, 40 on left gaze'); assert.deepEqual(G.describe(m), ['Primary: 35 ET', 'Left gaze: 40 ET']); assert.deepEqual(m.missed, []);
+  assert.equal(G.parse('40 on left gaze').missed.length, 1);   // forty of what was never said
+});

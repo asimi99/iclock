@@ -35,13 +35,11 @@
     let want = false;
     let listening = false;
     let engine = SR ? 'cloud' : 'none';
-    let local = 'unknown';
     let mutedUntil = 0;
-    let usePhrases = true;
     let restartTimer = null;
     let lastError = '';
 
-    function state(extra) { if (h.onState) h.onState(Object.assign({ listening, engine, local, error: lastError }, extra || {})); }
+    function state(extra) { if (h.onState) h.onState(Object.assign({ listening, engine, error: lastError }, extra || {})); }
 
     function build() {
       const r = new SR();
@@ -49,12 +47,7 @@
       r.interimResults = true;
       r.lang = LANG;
       r.maxAlternatives = 5;
-      if (local === 'available') {
-        try { r.processLocally = true; engine = 'device'; } catch (e) { engine = 'cloud'; }
-        if (usePhrases && root.SpeechRecognitionPhrase) {
-          try { r.phrases = vocabulary().map(p => new root.SpeechRecognitionPhrase(p, 3.0)); } catch (e) { /* biasing is optional */ }
-        }
-      } else engine = 'cloud';
+      engine = 'cloud';
 
       r.onstart = () => { listening = true; lastError = ''; state(); };
       r.onresult = e => {
@@ -71,7 +64,6 @@
       r.onerror = e => {
         const code = e.error || '';
         if (code === 'no-speech' || code === 'aborted') return;
-        if (code === 'phrases-not-supported') { usePhrases = false; return; }
         lastError = code;
         if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'language-not-supported') want = false;
         state();
@@ -99,23 +91,6 @@
       engine: () => engine,
       /** Ignore what the microphone hears for a moment (while the app itself is speaking). */
       mute(ms) { mutedUntil = Date.now() + ms; },
-      /** Ask Chrome whether on-device recognition is ready: 'available' | 'downloadable' | 'downloading' | 'unavailable' | 'unsupported'. */
-      async checkLocal() {
-        if (!SR || typeof SR.available !== 'function') { local = 'unsupported'; state(); return local; }
-        try { local = await SR.available({ langs: [LANG], processLocally: true }); }
-        catch (e) { local = 'unsupported'; }
-        state();
-        return local;
-      },
-      /** Download the on-device language pack. Must be called from a click. */
-      async installLocal() {
-        if (!SR || typeof SR.install !== 'function') return false;
-        try {
-          const ok = await SR.install({ langs: [LANG], processLocally: true });
-          await api.checkLocal();
-          return !!ok;
-        } catch (e) { return false; }
-      },
     };
     return api;
   };

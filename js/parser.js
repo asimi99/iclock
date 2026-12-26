@@ -586,7 +586,7 @@
       if (e.quadrant) {
         if (isW(S[i + 1], TO_OF_FROM)) {
           const lm = landmarkAt(S, i + 2);
-          if (lm && (lm.lm === 'disc' || lm.lm === 'fovea')) return { kind: 'ref', val: { landmark: lm.lm, dist: 1, unit: 'DD', dir: null, dirQ: e.quadrant }, end: lm.end };
+          if (lm && (lm.lm === 'disc' || lm.lm === 'fovea')) return { kind: 'ref', val: { landmark: lm.lm, dist: 1, unit: 'DD', dir: null, dirQ: e.quadrant, assumed: true }, end: lm.end };
         }
         return { kind: 'quadrant', val: e.quadrant, end: i + 1 };
       }
@@ -878,7 +878,7 @@
 
     function openFrame(i, id) {
       const s = S[i];
-      if (frame && frame.id === id) { frame.b = i + 1; mark(i, i + 1); return; }   // "PVD with Weiss ring": one finding
+      if (frame && frame.id === id && !(hasWhere(frame.m) && !withBefore(i) && !definiteBefore(i))) { frame.b = i + 1; mark(i, i + 1); return; }   // "PVD with Weiss ring": one finding
       if (frame && frame.correcting) {   // "horseshoe tear sorry operculated hole": the name is replaced, what was said about it stays
         Object.assign(frame, { id, b: i + 1, phrase: s.e.key, plural: !!s.e.plural, ambiguous: !s.e.lesion });
         ctx.section = L[id].chart; mark(i, i + 1); return;
@@ -895,6 +895,7 @@
       const m = pending || newMods(i);
       pending = null;
       if (/lamellar/.test(s.e.key)) say(m, 'lamellar');   // drawn as a macular hole, so the words must say which kind
+      if (id === 'macular_hole' && i > 1 && S[i - 1].k === 'num' && isW(S[i - 2], set('stage'))) { say(m, 'stage ' + S[i - 1].v); mark(i - 2, i); }
       // an extent word in the lesion's own name ("encircling buckle") still gives its extent
       const ext = s.e.words.map(w => PHRASES.get(w)).find(e => e && e.full);
       if (ext && !m.pos) m.pos = { type: 'full', soft: true, word: null, named: true };
@@ -938,13 +939,16 @@
         const qc = geo.quadrantClock(eye, m.quadrant);
         loc.quadrant = m.quadrant;
         if (loc.clockFrom != null && !loc.full) {
-          if (!onArc(loc.clockFrom, loc.clockTo, qc)) { const x = loc.clockFrom; loc.clockFrom = loc.clockTo; loc.clockTo = x; }
+          // "inferotemporal 4 to 6" in a right eye: the two do not agree. The hours are kept as said, never stretched round the eye
+          if (!onArc(loc.clockFrom, loc.clockTo, qc) && geo.span(loc.clockFrom, loc.clockTo) <= 3) { if (fr.saidSide !== m.quadrant) { say(m, m.quadrant + ' does not match these hours'); fr.saidSide = m.quadrant; } loc.quadrant = null; }
+          else if (!onArc(loc.clockFrom, loc.clockTo, qc)) { const x = loc.clockFrom; loc.clockFrom = loc.clockTo; loc.clockTo = x; }
         } else if (loc.clock == null && !loc.full) loc.clock = qc;
       }
       if (m.zone) loc.zone = (def.chart === 'anterior' ? m.zone.a : m.zone.f) || null;
       if (m.ref) {
         const r = { landmark: m.ref.landmark, dist: m.ref.dist, unit: m.ref.unit, dir: m.ref.dir == null ? null : m.ref.dir };
-        if (m.ref.dirQ) r.dir = geo.quadrantClock(eye, m.ref.dirQ);
+        if (m.ref.assumed) r.assumed = true;   // "temporal to the macula": how far was not said
+        if (m.ref.dirQ) { r.dir = geo.quadrantClock(eye, m.ref.dirQ); loc.refSide = m.ref.dirQ; }
         loc.ref = r;
       }
       // "subtotal detachment sparing the inferior quadrant": everything but that part
@@ -982,7 +986,7 @@
       const m = fr.m, link = fr.link;
       if (link) {   // "lattice with atrophic holes inferotemporally": a place or an eye said once belongs to both
         // ... unless the other one has a place of its own: "PVD with a tear at 5", "VMT with a tear at 5"
-        const ownPlace = (x, from) => L[x.id].chart === 'fundus' && (L[x.id].at || L[x.id].geom === 'global') && (from.pos || from.quadrant);
+        const ownPlace = (x, from) => L[x.id].geom === 'level' || L[x.id].chart === 'fundus' && (L[x.id].at || L[x.id].geom === 'global') && (from.pos || from.quadrant);
         if (!hasWhere(m)) { if (!ownPlace(fr, link.m)) shareWhere(m, link.m); }
         else if (!hasWhere(link.m) && !ownPlace(link, m)) shareWhere(link.m, m);
         if (!fr.eye) fr.eye = link.eye;
@@ -1571,6 +1575,9 @@
       if (isW(s, EVERY)) { const n = onEvery(i); if (n > i) { i = n; continue; } }
       if (e && (e.field || e.drug || e.lesion || e.lesionCtx)) {
         const lid = (e.lesion || e.lesionCtx) ? pickLesion(e) : null;
+        // "RPE tear", "iris tear": not a tear of the retina
+        if (lid && i > 0 && /holes?$/.test(e.key) && S[i - 1].w === 'closed') { closeFrame(); pending = null; i++; continue; }   // closed: listed in words
+        if (lid && /^tears?$/.test(e.key) && i > 0 && /^(?:rpe|iris|sphincter|zonular|conjunctival)$/.test(S[i - 1].w || (S[i - 1].e && S[i - 1].e.key) || '')) { closeFrame(); pending = null; i++; continue; }
         if (lid && !e.lesion && VAGUE.has(e.key) && garbled(i)) { closeFrame(); pending = null; i++; continue; }
         if (lid && (!(e.field || e.drug) || L[lid].chart === chartNow())) { openFrame(i, lid); i++; continue; }
         if (e.field || e.drug) { i = onField(i); continue; }

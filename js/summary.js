@@ -30,12 +30,14 @@
     const parts = [];
     if (loc.full) parts.push('360°');
     else if (loc.clockFrom != null && loc.clockTo != null) parts.push('from ' + geo.fmtClock(loc.clockFrom) + ' to ' + geo.fmtClock(loc.clockTo));
+    // the quadrant and an hour: the hour is the more exact of the two
+    else if (loc.quadrant && loc.clock != null && Math.abs(loc.clock - geo.quadrantClock(f.eye, loc.quadrant)) > 0.01) parts.push(loc.quadrant + ' at ' + geo.fmtClock(loc.clock));
     else if (loc.quadrant) parts.push(loc.quadrant);
     else if (loc.clock != null) parts.push('at ' + geo.fmtClock(loc.clock));
 
     const ref = loc.ref;
     if (ref && ref.landmark) {
-      const d = ref.dist != null ? num(ref.dist) + ' ' + unitLabel(ref.unit) + ' ' : '';
+      const d = ref.dist != null && !ref.assumed ? num(ref.dist) + ' ' + unitLabel(ref.unit) + ' ' : '';
       if (ref.landmark === 'limbus') parts.push(d + (ref.dir === 'outside' || ref.dir === 'posterior' ? 'posterior to the limbus' : 'from the limbus'));
       else if (ref.landmark === 'ora' || ref.landmark === 'equator') parts.push(d + (ref.dir === 'anterior' ? 'anterior' : 'posterior') + ' to the ' + ref.landmark);
       else {
@@ -99,6 +101,9 @@
     return def && S.label(f) !== def.label && f.type !== 'melanoma' ? 'drawn as ' + (/^[aeiou]/i.test(def.label) ? 'an ' : 'a ') + def.label.toLowerCase() : '';
   };
 
+  // words the grammar leaves behind that say nothing on their own ("40%, fill", "2 DD, surrounding")
+  const STRAY = '(?:hollenhorst|surrounding|surrounded|overlying|over|fill|filled|within|involving|post|past|already|quadrants?|with|and|of|the|a|an|also|on|in|at|by|to|from|for|is|are|size|per|cent)';
+  const tidyNote = s => String(s || '').split(/\s*,\s*/).map(x => { let y = x.trim(), z; do { z = y; y = y.replace(new RegExp('^' + STRAY + '(?:\\s+|$)|(?:^|\\s+)' + STRAY + '$', 'gi'), '').trim(); } while (y !== z); return y; }).filter(Boolean).join(', ');
   /** "Horseshoe tear at 11:00, anterior to the equator, 0.5 DD, with subretinal fluid — sealed" */
   S.describe = function (f, opts) {
     const bits = [S.label(f)];
@@ -106,9 +111,10 @@
     if (loc) bits[0] += ' ' + loc;
     const size = S.sizeText(f);
     if (size) bits.push(size);
-    const attrs = S.attrText(f);
+    const attrs = ACRO(S.attrText(f) || '');
     if (attrs) bits.push(attrs);
-    if (f.note) bits.push(f.type === 'pvr' ? f.note.replace(/\b(?:grade\s+[abcd]|cp|ca)\b/gi, x => (/^grade/i.test(x) ? 'grade ' + x.slice(-1).toUpperCase() : x.toUpperCase())) : f.note);
+    const note = tidyNote(f.note);
+    if (note) bits.push(f.type === 'pvr' ? f.note.replace(/\b(?:grade\s+[abcd]|cp|ca)\b/gi, x => (/^grade/i.test(x) ? 'grade ' + x.slice(-1).toUpperCase() : x.toUpperCase())) : ACRO(note));
     let s = bits.join(', ');
     if (f.attrs && f.attrs.status && CH.statuses[f.attrs.status]) s += ' — ' + CH.statuses[f.attrs.status].label;
     if (opts && opts.withEye) s = f.eye + ': ' + s;
@@ -174,10 +180,11 @@
   function findingsFor(record, eye, chart) { return record.findings.filter(f => f.eye === eye && f.chart === chart); }
 
   /* Findings the diagram has no mark for. They are known by name, so a mis-heard word never reaches the note as a finding. */
-  const NO_MARK_NAMES = 'retinitis pigmentosa|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking';
-  const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar)\\s+){0,3})' +
+  const NO_MARK_NAMES = 'retinitis pigmentosa|closed macular hole|peeled membrane|thickness [\\d.]+ (?:mm|microns?)|irma|intraretinal microvascular abnormalit(?:y|ies)|venous beading|(?:attenuated|narrowed|tortuous) (?:retinal )?(?:vessels|arterioles|arteries|vasculature)|neurosensory detachments?|(?:peripheral )?anterior synechiae?|pas|cilioretinal artery occlusion|snow ?banks?|snow ?banking|ppa|peripapillary atrophy|tilted (?:disc|disk|nerve)s?|myopic degeneration|n?pdr|(?:non-?)?proliferative (?:diabetic )?retinopathy|diabetic retinopathy|hypertensive retinopathy|amd|(?:age[ -]related )?macular degeneration|hollenhorst plaques?|cherry[ -]red spot|irf|intraretinal (?:fluid|cysts?)|optic neuritis|central serous(?: chorio ?retinopathy)?|csc|csr|fibrovascular proliferation|toxoplasmosis(?! scar)|coats(?:.s)? disease|macular telangiectasia|mactel|bullseye maculopathy|rpe tears?|iris (?:sphincter )?tears?|(?<!iris )sphincter tears?|zonular tears?|(?:(?:retinal|macular|choroidal) )?striae|(?:retinal|macular|choroidal) folds|macular star|intra-?ocular foreign body|iofb|myelinated (?:nerve fib(?:er|re) layer|nerve fib(?:er|re)s?|nfl)|cystoid degeneration|status post (?:ppv|vitrectomy)';
+  S.noMark = NO_MARK_NAMES;
+  const NO_MARK = new RegExp('\\b((?:(?:an?|the|some)\\s+)?(?:(?:small|large|shallow|bullous|serous|hemorrhagic|haemorrhagic|kissing|old|new|chronic|macular|foveal|subfoveal|drusenoid|superior|inferior|nasal|temporal|superotemporal|superonasal|inferotemporal|inferonasal|ischemic|non-ischemic|focal|broad|lamellar|mild|moderate|severe|very severe|early|intermediate|advanced|wet|dry|neovascular|high[ -]risk)\\s+){0,3})' +
     '(' + NO_MARK_NAMES + ')\\b([^.,;(\\n]*)', 'gi');
-  const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b[^.,;]*$/i;
+  const DENIED = /\b(?:no|not|without|denies|negative for|absence of|free of|never|rule out|possible|probable|suspected|query|history of|previous|risk of|if)\b(?:(?!\bbut\b)[^.,;])*$/i;
   /**
    * Keep list (of { eye, name, text, chart }) up to date with one sentence. "Remove the choroidal detachment" takes it off.
    * eye is the eye being charted once the sentence is read. Returns what was added or taken off.
@@ -208,13 +215,17 @@
   const NOT_TODAY = /\b(?:no|not|without|denies|denied|mother|father|brother|sister|son|daughter|parents?|siblings?|family|relatives?|history of|previous(?:ly)?|last (?:visit|year)|if|when|warned|discussed|counsel+ed|risk of|rule out|return)\b[^.;\n]*$/i;
   const TAKEN_BACK = /^[\s.,;]*(?:scratch|undo|strike|delete|cancel|remove|never ?mind|ignore) ?(?:that|it)?\b/i;
   const HOURS = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
-  let hedged = null, nothingNew = null;
+  let hedged = null, nothingNew = null, nothingAtAll = null, noneOf = null;
   /** Add the suspected findings in a sentence to list, as undrawn() does. "Remove the possible tear" takes one off. */
   S.suspected = function (list, sentence, eye) {
     if (!CH.heard || !CH.heard.lesionRe) return [];
-    hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
+    hedged = hedged || new RegExp('\\b' + HEDGE + '\\s+(?:(?:an?|some|small|tiny|early|subtle|new|old|shallow|flat|localized|focal|mild|trace|faint|peripheral|superior|inferior|nasal|temporal|superotemporal|inferotemporal|superonasal|inferonasal|chronic)\\s+){0,3}(?:' + CH.heard.lesionRe() + '|' + NO_MARK_NAMES + ')\\b[^.,;\\n]*', 'gi');
     nothingNew = nothingNew || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:new|other|additional|further|obvious|definite|visible|apparent|significant)\\s+(?:(?:retinal|peripheral|subretinal)\\s+)?(?:' + CH.heard.lesionRe() + ')\\b(?:\\s*(?:,\\s*)?or\\s+(?:new\\s+)?(?:' + CH.heard.lesionRe() + ')\\b)*', 'gi');
-    return unmarked(list, sentence, eye, hedged, false).concat(unmarked(list, sentence, eye, nothingNew, true));
+    nothingAtAll = nothingAtAll || /\bno (?:(?:intraretinal|preretinal) )?(?:fluid|heme|hemorrhages?|blood|exudates?|edema)\b/gi;
+    noneOf = noneOf || new RegExp('\\b(?:no|without)\\s+(?:any\\s+)?(?:' + NO_MARK_NAMES + ')\\b(?!\\s*(?:,|or\\b))', 'gi');
+    return unmarked(list, sentence, eye, hedged, false).concat(unmarked(list, sentence, eye, noneOf, true)).concat(unmarked(list, sentence, eye, nothingNew, true))
+      // beside a finding, "no fluid" is about that finding
+      .concat(CH.heard.hasLesion && CH.heard.hasLesion(sentence) ? [] : unmarked(list, sentence, eye, nothingAtAll, true));
   };
   function unmarked(list, sentence, eye, hedged, plain) {
     const s = String(sentence || '').replace(/\b(right|left) (?:i|high|hi)\b/gi, '$1 eye')
@@ -230,6 +241,7 @@
       (before.match(EYE) || []).forEach(w => { e = which(w, e); });
       let said = m[0];
       const inside = said.search(/\s+(?:in|of|on)\s+(?:the\s+)?(?:right eye|left eye|both eyes|other eye|od|os|ou)\b/i);
+      if (!e && inside < 0) { const end = said.match(/\s(?:the\s+)?(right eye|left eye|both eyes|od|os|ou)\s*$/i); if (end) e = which(end[1], e); }
       const next = inside < 0 ? said.search(/\s+(?:(?:and|but)\s+)?(?:right eye|left eye|both eyes|od|os|ou)\b/i) : inside;
       if (inside >= 0) e = which(said.slice(inside).match(EYE)[0], e);
       if (next >= 0) { said = said.slice(0, next); if (inside < 0) hedged.lastIndex = m.index + next; }
@@ -245,7 +257,60 @@
     }
     return done;
   }
-  S.undrawnLine = it => it.ruledOut ? cap(it.text).replace(/\bpvr\b/g, 'PVR') : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
+  /* Short forms that were typed or said in small letters. */
+  const ACRO = s => String(s).replace(/\b(?:srf|irf|rd|rrd|trd|nvi|nvd|nve|nv|pvr|ppa|amd|irma|npdr|pdr|srh|pvd|hst|cnv|cme|dme|csme|ga|erm|ped|vmt|chrpe|ac|iol|pco|csc|csr|rpe|k|od|os|ou)\b/gi, x => x.toUpperCase());
+  S.undrawnLine = it => ACRO(undrawnText(it));
+  /** What the drawing had to assume about a finding, for a picture that travels without the screen. */
+  S.caveat = (f, g) => [S.drawnAs(f)].concat(!g || g.placed ? [] : ['not drawn'], g && g.placed && (g.assumed || []).indexOf('zone') >= 0 ? ['distance from centre assumed'] : [], g && g.placed && (g.assumed || []).indexOf('clock') >= 0 ? ['clock hour assumed'] : []).filter(Boolean).join(', ');
+  const undrawnText = it => it.ruledOut ? cap(it.text).replace(/\bpvr\b/g, 'PVR') : (/^[bch]r[va]o\b|^(?:peds?|pas|vmt|rpe|cmv|pvr)\b/i.test(it.text) ? it.text.replace(/^\w+/, w => w.toUpperCase().replace(/^PEDS$/, 'PEDs')) : cap(it.text)).replace(/\bgrade ([a-d])\b/i, (m, g) => 'grade ' + g.toUpperCase()) + ' (not drawn)';
+  /* Words about the exam that have no mark: "disc pale", "no holes", "NS 2+". What is worth listing beside the drawing comes
+     back as { text, plain }, plain when it says something is absent. A normal exam, and anything else, comes back as null. */
+  const FINE = /^(?:(?:is|are|both|all|the|and|very|entirely|completely|eyes?|normal|flat|dry|attached|clear|quiet|deep|healthy|unremarkable|pink|sharp|margins?|fine|good|full|round|regular|formed|intact|within|limits|wnl|white|open|disc|macula|retina|vessels?|periphery|vitreous|cornea|lens|iris|chamber|ac|k)\b[\s,]*)+$/i;
+  const LENS = { ns: 'nuclear sclerosis', cortical: 'cortical cataract', psc: 'posterior subcapsular cataract', cells: 'cells', flare: 'flare' };
+  S.fieldText = function (path, value, said) {
+    const v = String(value || '').trim().replace(/\s+(?:in|of|on)$/i, ''), t = String(said || v).replace(/\s+/g, ' ').trim();
+    if (!v) return null;
+    let m = String(path).match(/^sle\.(\w+)$/);
+    if (m) {
+      if (LENS[m[1]]) return /^(?:no|none|0|nil|absent|clear)\b/i.test(v) ? { text: 'no ' + LENS[m[1]], plain: true, chart: 'anterior' } : { text: v.toLowerCase().indexOf(LENS[m[1]]) >= 0 ? v : LENS[m[1]] + ' ' + v, chart: 'anterior' };
+      if (FINE.test(v)) return null;
+      const part = { ac: 'AC', conj: 'conjunctiva' }[m[1]] || m[1];
+      return /^no\b/i.test(v) ? { text: v, plain: true, chart: 'anterior' } : { text: new RegExp('\\b' + part + '\\b', 'i').test(v) ? v : part + ' ' + v, plain: /^no\b/i.test(v), chart: 'anterior' };
+    }
+    if (!/^fundus\./.test(path || '')) return null;
+    if (path === 'fundus.cdr') return { text: 'cup to disc ' + v, plain: true, chart: 'fundus' };
+    if (/^no\s+[a-z]/i.test(v)) return { text: v, plain: true, chart: 'fundus' };
+    if (path === 'fundus.pvr' && /^(?:no|none|without|absent)\b/i.test(v + ' ' + t) || /^no\s+pvr\b/i.test(t)) return { text: 'no PVR', plain: true, chart: 'fundus' };
+    if (path === 'fundus.pvr') return { text: /pvr|vitreoretinopathy|fold/i.test(t) ? t : 'PVR ' + v, chart: 'fundus' };
+    if (path === 'fundus.disc' && /\b(?:edema|swelling|swollen|pallor|pale|atrophy|atrophic|notch|pit|drusen|tilted|hyperemic|elevated|blurred)\b/i.test(v)) return { text: /disc|nerve/i.test(t) ? t : 'disc ' + v, chart: 'fundus' };
+    const neg = CH.heard && v.match(new RegExp('\\bno\\s+(?:new\\s+|other\\s+)?(?:' + CH.heard.lesionRe() + ')\\b.*$', 'i'));
+    return neg ? { text: neg[0], plain: true, chart: 'fundus' } : null;
+  };
+  /** "No tear at 11": the hour belongs to what is not there. */
+  S.joinNegatives = actions => actions.filter((a, i) => {
+    const b = actions[i - 1];
+    if (!b || b.kind !== 'field' || a.kind !== 'unparsed' || !/^no\s/i.test(b.value || '') || !/^(?:at\s+)?\d{1,2}(?::\d\d)?$/.test(String(a.text).trim())) return true;
+    b.value += ' at ' + String(a.text).replace(/^at\s+/, '') + " o'clock";
+    return false;
+  });
+  S.fine = v => FINE.test(String(v || '').trim());
+
+  /** "Two atrophic holes within lattice at 1 o'clock": in one sentence, a lesion with no place of its own takes its neighbour's. */
+  const PLACE = ['clock', 'clockFrom', 'clockTo', 'full', 'zone', 'r', 'at', 'ref', 'refSide', 'quadrant'];
+  S.sharePlace = function (here) {
+    const has = f => { const l = f.loc || {}; return l.clock != null || l.clockFrom != null || l.full || l.zone || l.at || l.ref || l.quadrant || typeof l.r === 'number'; };
+    ['OD', 'OS'].forEach(e => {
+      const mine = here.filter(f => f.eye === e), anchor = mine.filter(has)[0];
+      if (!anchor) return;
+      mine.forEach(f => {
+        const L = CH.lesions[f.type] || {};
+        if (has(f) || f.type === 'pvr' || L.at || !(L.geom === 'point' || f.type === 'laser_scars')) return;
+        PLACE.forEach(q => { if (anchor.loc[q] != null) f.loc[q] = JSON.parse(JSON.stringify(anchor.loc[q])); });
+        // a spot inside a band sits at the middle of the band
+        if (L.geom === 'point' && f.loc.clockFrom != null && f.loc.clockTo != null) { f.loc.clock = CH.geo.mid(f.loc.clockFrom, f.loc.clockTo); f.loc.clockFrom = null; f.loc.clockTo = null; f.loc.full = false; }
+      });
+    });
+  };
   const undrawnFor = (record, eye, chart) => (record.undrawn || []).filter(x => x.eye === eye && x.chart === chart);
 
   function segmentLines(record, eye, chart) {
