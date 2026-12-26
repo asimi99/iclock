@@ -13,6 +13,49 @@
   }
   function button(text, id, run) { var b = el('button', { type: 'button', id: id, text: text }); b.addEventListener('click', run); return b; }
 
+  /* One picture: both eyes side by side, with the findings listed under each. A second row when the other part of the eye has findings too. */
+  CH.savePicture = function () {
+    var rec = CH.store.state.record, W = 1720, M = 40, COL = 800, SIZE = 24, LINE = 34;
+    if (CH.store.state.selectedId) CH.store.select(null);
+    var rows = ['fundus', 'anterior'].map(function (chart) {
+      return ['OD', 'OS'].map(function (eye) {
+        var list = rec.findings.filter(function (f) { return f.eye === eye && f.chart === chart; }).map(function (f, i) { return (i + 1) + '  ' + CH.summary.describe(f); });
+        (rec.undrawn || []).forEach(function (u) { if (u.eye === eye && u.chart === chart) list.push('\u2013  ' + CH.summary.undrawnLine(u)); });
+        return { eye: eye, svg: document.querySelector('svg.chart[data-eye="' + eye + '"][data-chart="' + chart + '"]'), list: list };
+      });
+    }).filter(function (r) { return r[0].list.length || r[1].list.length; });
+    if (!rows.length) { CH.toast('Nothing to save yet'); return; }
+    var pen = document.createElement('canvas').getContext('2d'), font = SIZE + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; pen.font = font;
+    function wrap(t) { var out = [], line = ''; t.split(' ').forEach(function (w) { var next = line ? line + ' ' + w : w; if (pen.measureText(next).width > COL - 20 && line) { out.push(line); line = '    ' + w; } else line = next; }); out.push(line); return out; }
+    var y = M, jobs = [];
+    rows.forEach(function (r) {
+      var vb = r[0].svg.getAttribute('viewBox').split(/\s+/).map(Number), h = COL * vb[3] / vb[2], tall = 0;
+      r.forEach(function (e, i) { e.x = M + i * (COL + M); e.y = y + 40; e.h = h; e.lines = [].concat.apply([], e.list.length ? e.list.map(wrap) : [['No findings']]); tall = Math.max(tall, e.lines.length); jobs.push(e); });
+      y += 40 + h + 20 + tall * LINE + M;
+    });
+    Promise.all(jobs.map(function (e) {
+      return new Promise(function (ok, no) {
+        var vb = e.svg.getAttribute('viewBox').split(/\s+/), img = new Image();
+        img.onload = function () { e.img = img; ok(); }; img.onerror = no;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.join(' ') + '" width="' + COL + '" height="' + e.h + '">' + e.svg.innerHTML + '</svg>');
+      });
+    })).then(function () {
+      var c = document.createElement('canvas'), g; c.width = W; c.height = Math.ceil(y); g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height);
+      jobs.forEach(function (e) {
+        g.drawImage(e.img, e.x, e.y, COL, e.h);
+        g.fillStyle = '#1c1917'; g.font = '600 ' + font; g.fillText(e.eye === 'OD' ? 'OD, right eye' : 'OS, left eye', e.x, e.y - 14);
+        g.font = font; e.lines.forEach(function (l, i) { g.fillText(l, e.x, e.y + e.h + 20 + SIZE + i * LINE); });
+      });
+      c.toBlob(function (b) {
+        if (!b) { CH.toast('Could not make the image'); return; }
+        var d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; }, a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = 'eyeclock-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '-' + two(d.getHours()) + two(d.getMinutes()) + '.png';
+        a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); CH.toast('Image saved');
+      }, 'image/png');
+    }, function () { CH.toast('Could not make the image'); });
+  };
+
   function start() {
     var bar = $('.bar'), form = $('#typeForm'), spec = $('.spec'), brand = $('.brand');
     // the three views sit in the top row, and choosing one always comes back to the drawing
@@ -23,11 +66,11 @@
     form.insertBefore($('#eyeInd'), form.firstChild);
     form.appendChild($('#micBtn'));
     $('#typeBox').setAttribute('aria-label', 'Findings'); $('#typeBox').rows = 1;
-    // under the drawings
-    var chart = $('#view-chart');
-    chart.appendChild(el('div', { class: 'foot' }, [$('#undoBtn'), $('#redoBtn'),
+    // the answer to the last line, and what can be done about it, share the row under the box
+    var row = el('div', { class: 'under' }); $('#log').parentNode.insertBefore(row, $('#log')); row.appendChild($('#log'));
+    row.appendChild(el('div', { class: 'foot' }, [$('#undoBtn'), $('#redoBtn'),
       button('Clear', 'clearDrawing', function () { CH.store.clearDrawing(); }),
-      button('Save image', 'saveImage', function () { var any = CH.store.state.record.findings.length; if (any) $('#pngBtn').click(); })]));
+      button('Save image', 'saveImage', CH.savePicture)]));
     // settings: listening, the doctor's own phrases, and what to say
     var set = $('#view-settings'), old = $('#settings');
     var voice = el('div', { class: 'set-group' }, [el('h3', { text: 'Voice' })]);

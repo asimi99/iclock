@@ -27,12 +27,13 @@
   var NS = 'http://www.w3.org/2000/svg';
   var gSvg = document.createElementNS(NS, 'svg'); gSvg.setAttribute('viewBox', CH.gaze.VIEWBOX.join(' ')); gSvg.setAttribute('role', 'img'); gSvg.setAttribute('aria-label', 'Nine positions of gaze'); gSvg.id = 'gazeSvg';
   var gList = el('ol', { class: 'legend gaze-lines', id: 'gazeLines' }), gMiss = el('p', { class: 'gaze-miss', id: 'gazeMiss' });
-  var gClear = el('button', { type: 'button', class: 'quiet', id: 'gazeClear', text: 'Clear' }), gSave = el('button', { type: 'button', class: 'quiet', id: 'gazeSave', text: 'Save image' });
+  var gClear = el('button', { type: 'button', class: 'quiet', id: 'gazeClear', text: 'Clear' }), gUndo = el('button', { type: 'button', class: 'quiet', id: 'gazeUndo', text: 'Undo' }), gSave = el('button', { type: 'button', class: 'quiet', id: 'gazeSave', text: 'Save image' });
   var gCard = el('section', { class: 'sec gaze', id: 'sec-gaze' }, [
-    el('div', { class: 'sec-head' }, [el('h2', { text: 'Eye movements' }), el('span', { class: 'hint', text: 'Try \u201cright gaze 25 ET\u201d' }), el('div', { class: 'tools' }, [gSave, gClear])]),
+    el('div', { class: 'sec-head' }, [el('h2', { text: 'Eye movements' }), el('span', { class: 'hint', text: 'Try \u201cright gaze 25 ET\u201d' }), el('div', { class: 'tools' }, [gUndo, gClear, gSave])]),
     el('div', { class: 'gaze-wrap' }, [gSvg, el('div', { class: 'gaze-side' }, [gList, gMiss])]),
   ]);
   function drawGaze() {
+    gUndo.disabled = !gPast.length;
     var m = CH.gaze.parse(gazeText);
     gSvg.innerHTML = CH.gaze.svg(m);
     gList.textContent = '';
@@ -41,7 +42,10 @@
     if (!lines.length) gList.appendChild(el('li', { class: 'empty', text: 'Nothing yet' }));
     gMiss.textContent = m.missed.length ? 'Not understood: ' + m.missed.join(' \u00b7 ') : '';
   }
-  gClear.addEventListener('click', function () { gazeText = ''; set(GKEY, null); drawGaze(); });
+  var gPast = [];
+  function gazeTo(t) { if (t === gazeText) return; gPast.push(gazeText); gazeText = t; set(GKEY, t || null); drawGaze(); }
+  gClear.addEventListener('click', function () { gazeTo(''); });
+  gUndo.addEventListener('click', function () { if (!gPast.length) return; gazeText = gPast.pop(); set(GKEY, gazeText || null); drawGaze(); });
   gSave.addEventListener('click', function () {
     var vb = CH.gaze.VIEWBOX, s = '<svg xmlns="' + NS + '" viewBox="' + vb.join(' ') + '" width="' + vb[2] * 3 + '" height="' + vb[3] * 3 + '">' + gSvg.innerHTML + '</svg>';
     var url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' })), img = new Image();
@@ -96,10 +100,9 @@
     take: function (text, source) {
       var t = String(text || '').trim(); if (!t) return false;
       if ((mode || 'retina') !== 'peds') { var laser = mode === 'front' && CH.postop.noLaser(t); said += (said ? '. ' : '') + t; if (said.length > 6000) said = said.slice(-6000); set(SKEY, said); setTimeout(drawPostop, 0); return laser; }   // "nothing requiring laser" is a statement for the check, not a laser scar to draw
-      if (/^(?:scratch that|undo(?: that)?|delete that|remove that)$/i.test(t)) gazeText = gazeText.replace(/[^.]*\.?\s*$/, '').trim();
-      else if (/^(?:clear|start over|erase everything|new patient)$/i.test(t)) gazeText = '';
-      else gazeText += (gazeText ? ' ' : '') + t.replace(/[.]+$/, '') + '.';
-      set(GKEY, gazeText); drawGaze();
+      if (/^(?:scratch that|undo(?: that)?|delete that|remove that)$/i.test(t)) { if (gPast.length) { gazeText = gPast.pop(); set(GKEY, gazeText || null); drawGaze(); } }
+      else if (/^(?:clear|start over|erase everything|new patient)$/i.test(t)) gazeTo('');
+      else gazeTo(gazeText + (gazeText ? ' ' : '') + t.replace(/[.]+$/, '') + '.');
       return true;
     },
   };

@@ -39,13 +39,23 @@
    * { parts, held }: held are the findings only suspected, or belonging to somebody else, that are not drawn.
    */
   function parts(text, opts) {
-    const o = opts || {}, clean = (CH.heard ? CH.heard.takeBack(text) : String(text || '')).trim(), held = [];
+    const o = opts || {}, plain = CH.plain ? CH.plain(text) : String(text || ''), clean = (CH.heard ? CH.heard.takeBack(plain) : plain).trim(), held = [];
     const said = lasered(o.voice && CH.heard && o.retina !== false && !(o.ctx && o.ctx.capture) ? CH.heard.slips(clean) : clean);
+    held.said = plain;
     if (!said) return { parts: [], held };
     const asSaid = said.split(/[.;\n]+(?=\s|$)|\n+/).map(s => s.trim()).filter(Boolean);
     const raw = read(asSaid, o.ctx, o.profile);
-    if (o.retina === false || (o.ctx && o.ctx.capture)) return { parts: o.voice ? [said] : CH.typed(said), held };
-    if (!o.voice && raw.front && !raw.fundus) return { parts: asSaid, held };
+    if (o.ctx && o.ctx.capture) return { parts: o.voice ? [said] : CH.typed(said), held };
+    // the front of the eye is read as it was said, in every view: the tidy step only knows the retina
+    if (raw.front && !raw.fundus) return { parts: o.voice ? [said] : asSaid, held };
+    if (o.retina === false && !raw.fundus) return { parts: o.voice || raw.other ? asSaid : CH.typed(said), held };
+    if (raw.front && !o.voice) {
+      // both parts of the eye in one entry: each run of sentences goes its own way
+      const runs = [];
+      let c = o.ctx;
+      asSaid.forEach(s => { const r = read([s], c, o.profile), k = r.front && !r.fundus; if (runs.length && runs[runs.length - 1].front === k) runs[runs.length - 1].list.push(s); else runs.push({ front: k, list: [s] }); });
+      if (runs.length > 1) return { parts: [].concat.apply([], runs.map(x => { if (x.front) return x.list; const q = parts(x.list.join('. '), o); q.held.forEach(h => held.push(h)); return q.parts; })), held };
+    }
     if (!raw.fundus) {
       if (o.voice && count(raw)) return { parts: [said], held };
       return { parts: CH.typed(said), held };

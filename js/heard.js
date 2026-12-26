@@ -237,7 +237,7 @@
          .replace(/[\s,;.]+(?:no|nope|sorry|actually|i meant?|i mean)?[\s,]*(?:that(?:'s| is| was)|it(?:'s| is| was))\s+(?:in\s+|on\s+)?the\s+(right|left)(?:\s+(?:one|side))?(?=\s*(?:[.,;]|$))/gi, '. swapto_$1. ');
     t = t.replace(/[\s,;.]+(?:no|nope|sorry|actually|i meant?|i mean|wrong eye|that(?:'s| is| was)|it(?:'s| is| was)|that should be|should be)[\s,]+(?:(?:in|on|for)\s+)?(?:the\s+)?(right|left) eye(?=\s*(?:[.,;]|$))/gi, '. swapto_$1. ')
          .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?same(?:\s+(?:thing|findings?|picture))?\s+(?:in|on|for|with)\s+(?:the\s+)?(right|left)(?:\s+eye|\s+side)?\b/gi, '. copyto_$1. ')
-         .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?(right|left) eye\s+(?:has|shows|is|with|had)?\s*(?:the\s+|exactly the\s+)?(?:same|similar|identical)\b(?:\s+(?:thing|findings?))?/gi, '. copyto_$1. ')
+         .replace(/[\s,;.]+(?:and\s+)?(?:the\s+)?(right|left) eye\s+(?:has|shows|is|with|had)?\s*(?:the\s+|exactly the\s+)?(?:same|similar|identical)\b(?:\s+(?:thing|findings?))?/gi, '. copyall_$1. ')
          .replace(/[\s,;.]+(?:ditto|likewise|similarly)\s+(?:(?:in|on|for)\s+)?(?:the\s+)?(right|left)(?:\s+eye|\s+side)?\b/gi, '. copyto_$1. ')
          // "and so does the left", "as does the right eye", "and the left as well"
          .replace(/[\s,;.]+(?:and\s+)?(?:so|as)\s+(?:does|is|has|do|did)\s+(?:the\s+)?(right|left)(?:\s+eye|\s+side|\s+one)?(?=[\s,.;]|$)/gi, '. copyto_$1. ')
@@ -266,7 +266,7 @@
     }
     return p1[b.length];
   }
-  var KNOWN = null, TARGETS = null;
+  var KNOWN = null, TARGETS = null, EVERYDAY = {};
   function words() {
     if (KNOWN) return; KNOWN = {}; TARGETS = [];
     function add(t, target) { String(t).toLowerCase().split(/[^a-z']+/).forEach(function (w) { if (!w) return; if (target && w.length >= 5 && !KNOWN[w]) TARGETS.push(w); KNOWN[w] = 1; }); }
@@ -275,8 +275,10 @@
     add('staphyloma staphylomas lacquer crack cracks roth spots cmv viral toxoplasma herpetic retinitis chorioretinitis choroiditis vasculitis vitritis snowball snowballs snowbank snowbanks snowbanking retinoblastoma sclopetaria commotio retinae angioid streak streaks rupture papilledema optic pit myopic');
     add('right left both eyes other fellow there their these those which where with without from through until about around between within inside outside along across actually sorry wait scratch another same also then that this have has had were was been being small large tiny shallow flat fresh chronic single multiple several scattered three four five seven eight nine eleven twelve thirty about approximately roughly just near next beside above below upper lower half full fill percent degrees measuring size sized disc discs diameter diameters millimeter millimeters millimetre millimetres micron microns clock hour hours lasered treated sealed laser normal clear quiet attached detached involving sparing threatening looks seen noted view exam dilated lettuce tare tier whole write side fundus retina nerve optic fovea central centrally peripheral possible probable questionable suspected history previous previously prior status post peel repair closed resolved removed absorbed negative positive sign signs fluid blood heme vessel vessels bridging traction rolled edge edges margin border flap base apex macular pole stop listening insert into note patient undo delete remove make move change extend bigger smaller larger more less than worse better greater macroaneurysm macroaneurysms exudative tractional rhegmatogenous serous hemorrhagic haemorrhagic pigmentary neovascular proliferative diabetic hypertensive vascular occlusion ischemic ischaemic atrophy dystrophy degenerative inflammatory vitritis retinitis choroiditis uveitis papilledema glaucoma cataract pseudophakic phakic aphakic cornea lens iris pupil sclera scleral choroid choroidal hyaloid subhyaloid intraretinal preretinal epiretinal vitrectomy retinopexy cryotherapy photocoagulation panretinal injection membrane membranes');
   }
+  // everyday words that sit a letter or two from a retina word
+  'trace track train trade tract traced threaten threatened threatening threatens hypertropia hypotropia hyperopia patient patent posture place placed plate please print point power present presents pressure previous proper pupil quarter ratio regular round second several severe sheen shape sharp shift shows since slight slightly small smooth space stable stage start state still stretch strong study style surface surgery surrounding table taken temple tender tested thick thickness thinning tissue total touch toxic trauma trial under unable upper usual value vision visit visual watch water weeks white width wound yellow colour color consistent consistently dense diffuse distance early eccentric extent faint field flow focal follow following front grade green group heavy light limited little lower major margin margins mature medium mild minimal minor moderate months nearly newly normal object onset order outer overlying pain partial patch patches pattern paler pinkish pupils raised rapid recent reduced region related remain remains result cells flare intact palsy abduct abduction adduction elevation depression restriction duction ductions versions overaction underaction oblique rectus esotropia exotropia tilted tilt'.split(' ').forEach(function (w) { EVERYDAY[w] = 1; });
   function spell(w) {
-    words(); var l = w.toLowerCase(); if (KNOWN[l] || KNOWN[l.replace(/'?s$/, '')] || l.length < 4) return w;
+    words(); var l = w.toLowerCase(); if (KNOWN[l] || EVERYDAY[l] || KNOWN[l.replace(/'?s$/, '')] || l.length < 4) return w;
     var max = l.length >= 7 ? 2 : 1, best = null, bd = max + 1;
     for (var i = 0; i < TARGETS.length; i++) { var x = TARGETS[i]; if (x[0] !== l[0] && x[1] !== l[1]) continue; var d = dist(l, x, max); if (d < bd) { bd = d; best = x; if (d === 1) break; } }
     if (best && /(?:ive|al|ic|ed|ing|ly|ous|ary|itis|osis|opathy)$/.test(l) && !new RegExp('(?:ive|al|ic|ed|ing|ly|ous|ary|itis|osis|opathy)$').test(best) && l.slice(0, 4) === best.slice(0, 4) && l.length > best.length) return w;   // another form of the word, not a slip
@@ -346,6 +348,9 @@
         if (/^\s*(?:,|and|,\s*and|&)\s*$/i.test(c.slice(ms[i - 1].end, ms[i].index))) c = c.slice(0, ms[i - 1].end) + ', ' + owner.text + ' ' + c.slice(ms[i].index);
       }
     }
+    // "lattice from 5 to 7 with two atrophic holes at 6": the number and the hour are the holes', so they get a call-out of their own
+    var two = c.match(new RegExp('^((?:right eye|left eye|both eyes)\\b)(.*?\\b' + L + '\\b.*?\\b\\d.*?)\\s+(?:with|and)\\s+((?:\\d+|an?|one|two|three|four|five|several|multiple|a few|few)\\s+(?:[a-z-]+\\s+){0,2}?' + L + '\\s+(?:at|from)\\s+\\d.*)$', 'i'));
+    if (two && !/\b(?:laser|fluid|srf)\b/i.test(two[3])) return clause(two[1] + two[2]) + '. ' + clause(two[1] + ' ' + two[3]);
     // a full-thickness tear at the macula is a macular hole, never a horseshoe tear
     c = c.replace(/\b(?:full[\s-]?thickness\s+)?(?:macular\s+(?:tear|break)|(?:tear|hole|break)\s+(?:of|in|at|on|through)\s+the\s+macula)\b/gi, 'full thickness macular hole')
          .replace(/\bfull[\s-]?thickness\s+(?:retinal\s+)?(?:tear|hole|break)\s+(?:of|in|at|on)\s+the\s+(?:fovea|centre|center)\b/gi, 'full thickness macular hole');
@@ -372,7 +377,7 @@
   // grammar does not know, the text goes through as typed.
   root.CH.typed = function (text) {
     var t = String(text || '');
-    try { var c0 = tidy(t), c = c0.replace(/(\d(?:\s*o'clock)?)\s*[.;]\s*anotherone(?:_[a-z]+)?\s+(?:at\s+)?(?=\d)/gi, '$1 and '); if (c !== c0) c = tidy(c); if (c && !/\b(?:copyto_|swapto_|cleareye_|anotherone)/.test(c)) t = c; } catch (e) {}
+    try { var c0 = tidy(t), c = c0.replace(/(\d(?:\s*o'clock)?)\s*[.;]\s*anotherone(?:_[a-z]+)?\s+(?:at\s+)?(?=\d)/gi, '$1 and '); if (c !== c0) c = tidy(c); if (c && !/\banotherone/.test(c)) t = c; } catch (e) {}
     return t.split(/[.;\n]+(?=\s|$)|\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
   };
 

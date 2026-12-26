@@ -39,9 +39,11 @@
   };
 
   let toastTimer = null;
-  function toast(msg, ms) {
+  /** back, when given, is what an Undo button in the message does. */
+  function toast(msg, ms, back) {
     const t = $('#toast');
     t.textContent = msg; t.hidden = false;
+    if (back) t.appendChild(el('button', { type: 'button', class: 'plain', id: 'toastUndo', text: 'Undo', onclick: () => { t.hidden = true; back(); } }));
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms || 3200);
   }
@@ -216,7 +218,9 @@
         const flags = el('div', { class: 'flags' });
         if (!g.placed) flags.appendChild(el('span', { class: 'flag', text: 'not drawn, say where' }));
         if (CH.summary.drawnAs(f)) flags.appendChild(el('span', { class: 'flag', text: CH.summary.drawnAs(f) }));
-        (g.assumed || []).forEach(a => { if (FLAG[a]) flags.appendChild(el('span', { class: 'flag', text: FLAG[a] })); });
+        // with no place at all there is one thing to say, and it is said above
+        const guess = g.placed ? (g.assumed || []).filter(a => FLAG[a]) : [];
+        guess.forEach(a => flags.appendChild(el('span', { class: 'flag' + (a === 'zone' ? ' soft' : ''), text: FLAG[a] })));
         if (HOW[f.how]) flags.appendChild(el('span', { class: 'flag src', text: HOW[f.how] }));
         const sel = el('select', { class: 'plain', 'aria-label': 'Status', onchange: e => store.setStatus(f.id, e.target.value), onclick: e => e.stopPropagation() });
         sel.appendChild(el('option', { value: '', text: 'status' }));
@@ -275,10 +279,35 @@
     return el('span', { class: 'chip miss', text: 'skipped: ' + r.label });
   }
 
+  // small change of an exam, not worth a line of its own
+  const SMALL = /^(?:status post(?: ppv| vitrectomy)?|pt|patient|k|consistent|patent|the|and|also|noted|seen|today|normal|attached|[\W\d]*)$/i;
+  /** Everything the last thing typed or said led to, on one line: what was drawn, what is only listed, what was not used. */
+  function lastSaid() {
+    const last = state.log[state.log.length - 1], batch = state.log.filter(e => e === last || (last.batch && e.batch === last.batch)), all = [].concat.apply([], batch.map(e => e.results.map(r => Object.assign({ heard: e.heard }, r))));
+    const li = el('li', { class: 'latest' }), chips = el('div', { class: 'chips' }), macros = [].concat.apply([], batch.map(e => e.macros || []));
+    if (macros.length) li.appendChild(el('span', { class: 'via', text: 'your phrase: ' + macros.join(', ') }));
+    const drew = all.filter(r => r.kind === 'finding'), other = all.filter(r => r.kind !== 'finding' && r.kind !== 'context' && r.kind !== 'unparsed'), plain = [], miss = [];
+    drew.slice(0, 5).forEach(r => chips.appendChild(chipFor(r)));
+    if (drew.length > 5) chips.appendChild(el('span', { class: 'chip', text: 'and ' + (drew.length - 5) + ' more' }));
+    other.forEach(r => chips.appendChild(chipFor(r)));
+    all.filter(r => r.kind === 'unparsed').forEach(r => {
+      const t = String(r.label || r.heard).trim();
+      if (r.why === 'eye') { if (!miss.some(m => m.eye)) miss.push({ eye: true, text: 'which eye?' }); } else if (r.why === 'held') miss.push({ text: 'not drawn, unsure or not from today: ' + t });
+      else if (r.why === 'charting') { if (plain.indexOf(t) < 0) plain.push(t); }
+      else if (!SMALL.test(t) && !miss.some(m => m.t === t)) miss.push({ t, text: 'not understood: ' + t });
+    });
+    miss.forEach(m => chips.appendChild(el('span', { class: 'chip miss', text: m.text })));
+    if (plain.length) chips.appendChild(el('span', { class: 'chip none', text: 'nothing to draw: ' + plain.join(', ') }));
+    if (!chips.childNodes.length) { const ctx = all.filter(r => r.kind === 'context').pop(); chips.appendChild(el('span', { class: 'chip none', text: ctx ? ctx.label : 'nothing to draw: ' + last.heard })); }
+    li.appendChild(chips);
+    return li;
+  }
+
   function renderLog() {
     const ol = $('#log');
     ol.innerHTML = '';
     if (!state.log.length) { ol.appendChild(el('li', { class: 'log-empty', text: 'Nothing yet' })); return; }
+    if (CH.drawOnly) { ol.appendChild(lastSaid()); return; }
     state.log.slice(-120).forEach(en => {
       const charted = en.results.some(r => r.ok);
       const li = el('li', { class: charted ? '' : 'miss' }, el('span', { class: 'heard', text: en.heard }));
@@ -456,10 +485,12 @@
 
   /** Chart what was typed or said, and list what was left out on purpose ("possible tear", "her mother had a detachment"). */
   function hearAll(text, source) {
+    store.newBatch();
+    if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });
     const eye = state.ctx.eye;
     plan.parts.forEach(p => hear(p, source));
-    if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
+    if (plan.held.length) { const en = store.leaveOut(text, plan.held, source, eye, plan.held.said); if (!plan.parts.length) feedback(en, { sound: source === 'voice' }); }
     return plan;
   }
 
@@ -477,14 +508,8 @@
     btn.setAttribute('aria-pressed', String(listening));
     label.textContent = listening ? 'Listening' : st.mode === 'ptt' ? 'Hold Space to talk' : 'Dictate';
     $('#interim').dataset.idle = listening ? 'Listening…' : st.mode === 'ptt' ? 'Hold Space and speak' : 'Mic off';
-    note.innerHTML = '';
-    const engine = s ? s.engine : 'cloud', local = s ? s.local : 'unknown';
-    if (engine === 'device' || local === 'available') { note.className = 'fine engine device'; note.textContent = 'Audio stays on this computer.'; }
-    else {
-      note.className = 'fine engine cloud';
-      note.appendChild(document.createTextNode('Audio goes to Google to become text. Made-up patients only. '));
-      if (local === 'downloadable' || local === 'downloading') note.appendChild(el('button', { type: 'button', class: 'quiet', text: local === 'downloading' ? 'Installing…' : 'Keep audio on this computer', onclick: async () => { toast('Downloading…', 6000); const ok = await recog.installLocal(); toast(ok ? 'On-device recognition is ready.' : 'Could not install on-device recognition.'); } }));
-    }
+    note.className = 'fine engine cloud';
+    note.textContent = 'Audio goes to Google to become text. Made-up patients only.';
     if (s && s.error) {
       const msg = { 'not-allowed': 'The microphone was blocked. Allow it for this page in the address bar, then try again.', 'service-not-allowed': 'Speech recognition is not allowed in this browser window.', 'audio-capture': 'No microphone was found.', network: 'The speech service could not be reached.' }[s.error];
       if (msg) toast(msg, 6000);
@@ -498,7 +523,6 @@
       onState: micUI,
     });
     micUI(null);
-    if (CH.speech.supported) recog.checkLocal();
 
     $('#micBtn').addEventListener('click', () => {
       if (!CH.speech.supported) return;
@@ -592,6 +616,9 @@
     const btn = $('#demoBtn');
     if (playing) { playing = false; hush(); return; }
     playing = true; btn.textContent = 'Stop demo';
+    const mine = store.beginDemo();   // whatever is on screen comes back with one Undo
+    if (CH.modes) CH.modes.set('retina');
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     showView('chart');
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
@@ -617,6 +644,7 @@
     hush();
     caption(null);
     playing = false; btn.textContent = 'Play demo';
+    if (store.endDemo(mine)) toast('Your drawing is kept', 8000, () => store.undo());
   }
 
   /* ══ Note and exports ═════════════════════════════════════════════ */
@@ -668,14 +696,16 @@
     v.innerHTML = '';
     const prof = state.profile;
     const save = () => store.saveProfile();
+    // what the phrases were a moment ago, for the Undo in the message
+    const keepProfile = () => { const was = JSON.stringify(state.profile); return () => { state.profile = JSON.parse(was); store.saveProfile(); buildMacros(); }; };
 
     v.appendChild(el('div', { class: 'view-head' },
       el('div', null, el('h2', { text: 'My phrases' }), el('p', { class: 'lede', text: 'Say something you already tell patients, and EyeClock fills in the findings.' })),
       el('div', { class: 'btns' },
         el('button', { type: 'button', text: 'Add a phrase', onclick: () => { prof.macros.unshift({ id: 'm' + Date.now(), name: 'New phrase', enabled: true, triggers: [], expansion: '' }); save(); buildMacros(); } }),
         el('button', { type: 'button', class: 'quiet', text: 'Save to a file', onclick: () => download('iclock-profile.json', new Blob([JSON.stringify(prof, null, 2)], { type: 'application/json' })) }),
-        el('label', { class: 'quiet', style: CH.drawOnly ? 'cursor:pointer;color:var(--accent)' : 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a file', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Profile loaded.'); } catch (err) { toast('That file is not a EyeClock profile.'); } }; rd.readAsText(f); } })),
-        el('button', { type: 'button', class: 'quiet', text: 'Reset', onclick: () => { store.resetProfile(); buildMacros(); } }))));
+        el('label', { class: 'quiet', style: CH.drawOnly ? 'cursor:pointer;color:var(--accent)' : 'cursor:pointer;padding:6px 12px;font-weight:600;font-size:13.5px;color:var(--accent)' }, 'Load a file', el('input', { type: 'file', accept: 'application/json,.json', class: 'sr', onchange: e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.macros)) throw new Error('not a profile'); const back = keepProfile(); state.profile = { name: o.name || '', macros: o.macros, corrections: Array.isArray(o.corrections) ? o.corrections : [] }; save(); buildMacros(); toast('Phrases loaded', 10000, back); } catch (err) { toast('That file has no EyeClock phrases in it'); } }; rd.readAsText(f); } })),
+        el('button', { type: 'button', class: 'quiet', text: 'Reset', onclick: () => { const back = keepProfile(); store.resetProfile(); buildMacros(); toast('Your phrases were reset', 10000, back); } }))));
 
     const out = el('div', { class: 'out chips' });
     const tester = el('input', { type: 'text', id: 'testPhrase', autocomplete: 'off', spellcheck: 'false' });
@@ -701,7 +731,7 @@
       list.appendChild(el('div', { class: 'macro' },
         el('div', { class: 'macro-top' },
           el('input', { type: 'checkbox', checked: m.enabled !== false, 'aria-label': 'Enabled', id: 'mc-' + m.id, onchange: e => { m.enabled = e.target.checked; save(); } }), name,
-          el('button', { type: 'button', class: 'quiet danger', text: 'Delete', onclick: () => { prof.macros.splice(idx, 1); save(); buildMacros(); } })),
+          el('button', { type: 'button', class: 'quiet danger', text: 'Delete', onclick: () => { const back = keepProfile(); prof.macros.splice(idx, 1); save(); buildMacros(); toast('Phrase deleted', 10000, back); } })),
         el('div', { class: 'macro-grid' },
           el('label', null, 'When I say (commas between versions, {eye} for either eye)', trig),
           el('label', null, 'Write this', exp))));
@@ -714,7 +744,7 @@
         el('input', { type: 'text', value: c.heard, 'aria-label': 'Heard', id: 'ch-' + i, spellcheck: 'false', onchange: e => { c.heard = e.target.value; save(); } }),
         el('span', { class: 'arrow', text: '→' }),
         el('input', { type: 'text', value: c.meant, 'aria-label': 'Meant', id: 'cm-' + i, spellcheck: 'false', onchange: e => { c.meant = e.target.value; save(); } }),
-        el('button', { type: 'button', class: 'quiet danger', text: '×', 'aria-label': 'Delete correction', onclick: () => { prof.corrections.splice(i, 1); save(); drawCorr(); } }))));
+        el('button', { type: 'button', class: 'quiet danger', text: '×', 'aria-label': 'Delete correction', onclick: () => { const back = keepProfile(); prof.corrections.splice(i, 1); save(); drawCorr(); toast('Correction deleted', 10000, back); } }))));
     };
     drawCorr();
     v.appendChild(el('div', { class: 'cols' }, list,
@@ -864,5 +894,6 @@
     window.addEventListener('hashchange', fromHash);
   }
 
+  CH.toast = toast;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

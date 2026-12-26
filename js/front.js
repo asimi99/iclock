@@ -14,13 +14,14 @@
     var r; try { r = CH.parser.parse(p, ctx); } catch (e) { r = { actions: [], ctx: ctx }; }
     if (front(r) || !CH.heard || !CH.heard.tidy) return r;
     var t = ''; try { t = CH.heard.tidy(p); } catch (e) {}
-    if (!t || t === p || /\b(?:copyto_|swapto_|cleareye_|anotherone)/.test(t)) return r;
+    if (!t || t === p || /\b(?:copyto_|copyall_|swapto_|cleareye_|anotherone)/.test(t)) return r;
     var r2; try { r2 = CH.parser.parse(t.replace(/[.]+\s*$/, ''), ctx); } catch (e) { return r; }
     return front(r2) ? r2 : r;
   }
   function read(text) {
     var out = { OD: [], OS: [], missed: [], noEye: [], suspected: [], other: [], order: [], text: String(text || '') };
     var ctx = { eye: null, section: 'anterior', capture: null }, seq = 0;
+    text = CH.plain ? CH.plain(text) : text;
     callouts(text).forEach(function (c) {
       // "no PCO", "no retained fragments": a negative is a statement, never a drawing. Split so "IOL centred, no PCO" still draws the implant.
       var parts = c.split(/,|\band\b(?= no\b)/).map(function (s) { return s.trim(); }).filter(Boolean), drewAny = false, understood = false, leftover = [];

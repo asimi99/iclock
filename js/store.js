@@ -49,6 +49,7 @@
   function emit(change) { subs.forEach(fn => { try { fn(state, change || {}); } catch (e) { if (root.console) root.console.error(e); } }); }
 
   function persist() {
+    if (state.demoOn) return;
     save(KEY, { record: state.record, ctx: state.ctx, log: state.log.slice(-200), prov: state.prov, previous: state.previous, injHistory: state.injHistory, demo: state.demo, stats: state.stats, seq: state.seq, logSeq: state.logSeq, lastFindingId: state.lastFindingId });
   }
   store.saveProfile = () => { save(PROFILE_KEY, state.profile); emit({ profile: true }); };
@@ -256,6 +257,22 @@
     const en = store.ingest(text, { dry: true });
     return !!en && en.results.some(r => r.kind === 'finding' || r.kind === 'update' || r.kind === 'context' || r.kind === 'field');
   };
+  /* One thing typed or said can be several call-outs: they share a batch number, so the screen can answer for all of them. */
+  store.newBatch = function () { state.batch = (state.batch || 0) + 1; };
+  /** The demo draws over the page without being saved, and hands back what was there. */
+  store.beginDemo = function () {
+    const had = state.record.findings.length || (state.record.undrawn || []).length;
+    const mine = { snap: had ? snapshot() : null, undo: state.undo.slice() };
+    state.demoOn = true;
+    return mine;
+  };
+  store.endDemo = function (mine) {
+    state.demoOn = false;
+    if (!mine.snap) return false;
+    state.undo = mine.undo.concat([mine.snap]); state.redo = [];
+    emit({ record: true });
+    return true;
+  };
   store.clearDrawing = function () {
     if (!state.record.findings.length && !(state.record.undrawn || []).length) return;
     pushUndo(snapshot());
@@ -275,10 +292,13 @@
     const heard = String(text == null ? '' : text).trim();
     if (!heard || !CH.parser || typeof CH.parser.parse !== 'function') return null;
     const exp = CH.macros.expand(heard, state.profile);
+    // "no, 11", "sorry, 11 o'clock": the last finding, moved
+    const slip = /^(?:(?:no|nope|sorry|wait|oops|actually|correction|i mean(?:t)?|rather|make (?:that|it))[\s,]+)+(?:at\s+)?((?:1[0-2]|[1-9])(?::[0-5]\d)?)(?:\s*o'?\s?clock)?[\s.]*$/i.exec(exp.text);
+    if (slip && state.lastFindingId) exp.text = 'at ' + slip[1] + " o'clock";
     const parsed = CH.parser.parse(exp.text, state.ctx);
-    const actions = parsed.actions || [];
+    const actions = CH.summary.joinNegatives(parsed.actions || []);
 
-    const entry = { id: 'u' + (++state.logSeq), heard, text: exp.text !== heard ? exp.text : '', macros: exp.used, corrected: exp.corrected, source: opts.source || 'typed', results: [], effects: [] };
+    const entry = { id: 'u' + (++state.logSeq), batch: state.batch, heard, text: exp.text !== heard ? exp.text : '', macros: exp.used, corrected: exp.corrected, source: opts.source || 'typed', results: [], effects: [] };
 
     const cmd = actions.find(a => a.kind === 'command' && (a.name === 'undo' || a.name === 'redo'));
     if (cmd && !opts.dry) {
@@ -286,6 +306,20 @@
       entry.results.push({ kind: 'command', ok, name: cmd.name, label: ok ? CH.commands[cmd.name].label : 'Nothing to ' + cmd.name });
       state.log.push(entry); state.stats.utterances++;
       persist(); emit({ record: true, log: true, entry });
+      return entry;
+    }
+
+    // "same in the left eye", "that's the left eye", "clear the right eye": carried out on the findings of the entry before
+    const move = /^(copyto|copyall|swapto|cleareye)_(right|left|other)$/i.exec(heard);
+    if (move && !opts.dry) return moveEye(entry, move[1].toLowerCase(), move[2].toLowerCase());
+    // "delete the first one": counted in the order they were drawn
+    const nth = /^\s*(?:please\s+)?(?:remove|delete|erase|take (?:out|away)|get rid of)\s+(?:the\s+)?(first|second|third|1st|2nd|3rd|last)(?:\s+(?:one|finding))?[.\s]*$/i.exec(exp.text);
+    if (nth && !opts.dry) {
+      const all = state.record.findings, i = /^last/i.test(nth[1]) ? all.length - 1 : { f: 0, s: 1, t: 2, 1: 0, 2: 1, 3: 2 }[nth[1][0].toLowerCase()], hit = all[i];
+      if (hit) { pushUndo(snapshot()); all.splice(i, 1); if (state.lastFindingId === hit.id) state.lastFindingId = null; }
+      entry.results.push({ kind: 'command', ok: !!hit, name: 'remove', label: hit ? 'Removed: ' + hit.eye + ' ' + CH.summary.describe(hit) : 'Nothing to remove' });
+      state.log.push(entry); state.stats.utterances++;
+      persist(); emit({ record: !!hit, log: true, entry });
       return entry;
     }
 
@@ -309,6 +343,8 @@
     // "two tears at 10 and 2" is two tears, not two at each hour
     const same = a => actions.filter(b => b.kind === 'finding' && b.finding && b.finding.type === a.finding.type && b.finding.eye === a.finding.eye).length;
     actions.forEach(a => { if (a.kind === 'finding' && a.finding && a.finding.attrs && a.finding.attrs.count && same(a) > 1) a.finding = Object.assign({}, a.finding, { attrs: Object.assign({}, a.finding.attrs, { count: undefined }) }); });
+    CH.summary.sharePlace(actions.filter(a => a.kind === 'finding' && a.finding && a.finding.loc && !a.finding.loc.near).map(a => a.finding));
+    const said = [];   // words with no mark, to list beside the drawing
     actions.forEach(a => {
       let r = null;
       if (a.kind === 'context') {
@@ -317,7 +353,11 @@
         if (a.section) bits.push(sectionLabel[a.section] || a.section);
         if (bits.length) r = { kind: 'context', ok: true, label: bits.join(' · ') };
       } else if (a.kind === 'finding' && a.finding) r = addFinding(Object.assign({ text: a.text }, a.finding), how);
-      else if (a.kind === 'field' && store.drawOnly && DRAWN_FIELDS.indexOf(a.path) < 0) r = { kind: 'unparsed', why: 'charting', label: a.text || a.value };
+      else if (a.kind === 'field' && store.drawOnly && DRAWN_FIELDS.indexOf(a.path) < 0) {
+        const w = a.eye === 'OD' || a.eye === 'OS' ? CH.summary.fieldText(a.path, a.value, a.text) : null;
+        if (w) said.push({ eye: a.eye, name: w.text.toLowerCase(), text: w.text, chart: w.chart, ruledOut: w.plain });
+        else r = { kind: 'unparsed', why: 'charting', label: a.text || a.value };
+      }
       else if (a.kind === 'field') r = setField(a.eye, a.path, a.value, a.mode, a.text, how);
       else if (a.kind === 'amend') r = amend(a.patch || {}, a.text);
       else if (a.kind === 'update') r = update(a);
@@ -331,10 +371,15 @@
       const eyeNow = (parsed.ctx && parsed.ctx.eye) || state.ctx.eye, had = state.record.undrawn.length;
       const un = CH.summary.undrawn(state.record.undrawn, exp.text, eyeNow).concat(CH.summary.suspected(state.record.undrawn, exp.text, state.ctx.eye || eyeNow));
       if (un.length) {
-        entry.results = entry.results.filter(r => r.kind !== 'unparsed' || r.why === 'eye' || !un.some(x => String(r.label).toLowerCase().indexOf(x.name) >= 0));
+        entry.results = entry.results.filter(r => r.kind !== 'unparsed' || r.why === 'eye' || !un.some(x => { const l = String(r.label).toLowerCase(); return l.indexOf(x.name) >= 0 || (l.length > 3 && x.text.toLowerCase().indexOf(l) >= 0); }));
         un.forEach(x => entry.results.push(state.record.undrawn.length >= had ? { kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) } : { kind: 'command', ok: true, name: 'undrawn', label: 'Removed: ' + x.text }));
       }
     }
+    said.forEach(x => {
+      if (state.record.undrawn.some(y => y.eye === x.eye && y.name === x.name)) return;
+      state.record.undrawn.push(x);
+      entry.results.push({ kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) });
+    });
     if (!entry.results.length) entry.results.push({ kind: 'unparsed', label: heard });
 
     const after = snapshot();
@@ -355,6 +400,39 @@
     return entry;
   };
 
+  function moveEye(entry, how, to) {
+    const before = snapshot(), all = state.record.findings;
+    const prev = state.log.slice().reverse().find(e => e.results.some(r => r.kind === 'finding' && r.ok));
+    const ids = how === 'cleareye' || !prev ? [] : prev.results.filter(r => r.kind === 'finding' && r.ok).map(r => r.id);
+    let last = all.filter(f => ids.indexOf(f.id) >= 0);
+    const eye = to === 'other' ? (last.length && last[0].eye === 'OD' ? 'OS' : 'OD') : to === 'right' ? 'OD' : 'OS';
+    if (how === 'copyall') last = all.filter(f => f.eye !== eye);   // "left eye the same": everything in the other eye
+    entry.heard = how === 'copyto' || how === 'copyall' ? 'the same in the ' + eyeLabel(eye).toLowerCase() : how === 'swapto' ? 'that is the ' + eyeLabel(eye).toLowerCase() : 'clear the ' + eyeLabel(eye).toLowerCase();
+    if (how === 'cleareye') {
+      state.record.findings = all.filter(f => f.eye !== eye); state.record.undrawn = (state.record.undrawn || []).filter(u => u.eye !== eye);
+      entry.results.push({ kind: 'command', ok: true, name: 'clear_drawing', label: 'Cleared the ' + eyeLabel(eye).toLowerCase() });
+    } else {
+      last.filter(f => f.eye !== eye).forEach(f => {
+        // a place given as a side of the eye ("nasal") turns over with it, a clock hour stays as it was said
+        const c = clone(f); c.eye = eye;
+        if (c.loc.quadrant && c.loc.clock != null && c.loc.clock === CH.geo.quadrantClock(f.eye, c.loc.quadrant)) c.loc.clock = CH.geo.quadrantClock(eye, c.loc.quadrant);
+        if (how === 'swapto') state.record.findings.splice(state.record.findings.indexOf(f), 1);
+        entry.results.push(addFinding(c, f.how));
+      });
+      if (how === 'copyall') (state.record.undrawn || []).filter(u => u.eye !== eye).forEach(u => {
+        if (state.record.undrawn.some(x => x.eye === eye && x.name === u.name)) return;
+        const c = Object.assign({}, u, { eye }); state.record.undrawn.push(c);
+        entry.results.push({ kind: 'undrawn', ok: true, eye, label: CH.summary.undrawnLine(c) });
+      });
+      state.ctx = Object.assign({}, state.ctx, { eye, capture: null });
+      if (!entry.results.length) entry.results.push({ kind: 'unparsed', label: entry.heard + ' (nothing to copy)' });
+    }
+    if (snapshot() !== before) pushUndo(before);
+    state.log.push(entry); state.stats.utterances++;
+    persist(); emit({ record: true, log: true, entry });
+    return entry;
+  }
+
   store.removeUndrawn = function (item) {
     const i = (state.record.undrawn || []).indexOf(item);
     if (i < 0) return;
@@ -364,11 +442,11 @@
   };
 
   /** Something heard and left off the drawing on purpose. It goes in the log so it is never dropped without a word. */
-  store.leaveOut = function (heard, list, source, eye) {
-    const entry = { id: 'u' + (++state.logSeq), heard, text: '', macros: [], corrected: [], source: source || 'typed', results: [], effects: [] };
+  store.leaveOut = function (heard, list, source, eye, plain) {
+    const entry = { id: 'u' + (++state.logSeq), batch: state.batch, heard, text: '', macros: [], corrected: [], source: source || 'typed', results: [], effects: [] };
     // a suspected finding is written in the note in the words it was said in; the rest is only logged
     const before = snapshot(), had = (state.record.undrawn = state.record.undrawn || []).length;
-    const un = CH.summary.suspected(state.record.undrawn, heard, eye === undefined ? state.ctx.eye : eye), added = state.record.undrawn.length >= had;
+    const un = CH.summary.suspected(state.record.undrawn, plain || heard, eye === undefined ? state.ctx.eye : eye), added = state.record.undrawn.length >= had;
     un.forEach(x => entry.results.push(added ? { kind: 'undrawn', ok: true, eye: x.eye, label: CH.summary.undrawnLine(x) } : { kind: 'command', ok: true, name: 'undrawn', label: 'Removed: ' + x.text }));
     list.filter(h => !un.some(x => h.toLowerCase().indexOf(x.name) >= 0 || x.name.indexOf(h.toLowerCase()) >= 0)).forEach(label => entry.results.push({ kind: 'unparsed', label, why: 'held' }));
     if (un.length) pushUndo(before);

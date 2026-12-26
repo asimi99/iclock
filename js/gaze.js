@@ -55,6 +55,17 @@
         eyes.forEach(function (e) { m.vers[e][mu] = val; });
         used = true; rest = rest.replace(v[0], ' ');
       }
+      // the same said another way round: "-2 abduction deficit OS", "IO overaction 2+ OD", "OS LR -2". Abduction is read at the
+      // lateral rectus and adduction at the medial rectus, where the chart has a place for them
+      var mw = !used && c.match(/\b(superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|sr|ir|mr|lr|so|io|abduction|adduction|abduct|adduct)\b/), ew = mw && c.match(/\b(?:(right|left)(?! gaze| head| tilt)|(od)|(os)|(both|ou))\b/), nw = mw && c.match(/(plus|minus|[+-])\s*([0-4])\b|\b([0-4])\s*(\+|plus\b|minus\b|-(?!\d))/);
+      if (mw && ew && nw) {
+        var sg = nw[1] || nw[4], less = /minus|-/.test(sg), va = +(nw[2] || nw[3]);
+        if (!less && /\b(?:deficit|under ?action|limitation|limited|restriction|restricted|palsy|weakness|ua)\b/.test(c)) less = true;
+        var mu2 = /^ab/.test(mw[1]) ? 'LR' : /^ad/.test(mw[1]) ? 'MR' : MUS[mw[1]];
+        (ew[1] === 'right' || ew[2] ? ['OD'] : ew[1] === 'left' || ew[3] ? ['OS'] : ['OD', 'OS']).forEach(function (e) { m.vers[e][mu2] = less ? -va : va; });
+        used = true;
+        rest = rest.replace(nw[0], ' ').replace(new RegExp('\\b' + mw[0] + '\\b'), ' ').replace(new RegExp('\\b' + ew[0] + '\\b'), ' ').replace(/\b(?:deficit|over ?action|under ?action|limitation|limited|restriction|restricted|palsy|weakness|oa|ua|eye|grade)\b/g, ' ');
+      }
       // position named in this clause (the first one found, longest phrases first)
       var here = null, at = Infinity;
       POSRE.forEach(function (p) { var k = rest.search(p[0]); if (k >= 0 && k < at && !(here && here.len > 0 && k === at)) { at = k; here = { key: p[1] }; } });
