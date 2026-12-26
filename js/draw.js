@@ -58,35 +58,58 @@
   };
 
   function start() {
-    var bar = $('.bar'), form = $('#typeForm'), spec = $('.spec'), brand = $('.brand');
-    // the three views sit in the top row, and choosing one always comes back to the drawing
+    var bar = $('.bar'), form = $('#typeForm'), spec = $('.spec'), brand = $('.brand'), root = document.documentElement;
+    // the side menu holds everything: the three views, the pages, then the demo, saving and a new drawing
+    bar.id = 'side'; bar.setAttribute('aria-label', 'Menu');
     bar.insertBefore(spec, $('.topnav'));
+    var pages = $('.topnav'), phrases = $('#tab-macros'), guide = $('#tab-guide');
+    guide.textContent = 'What to say';
+    pages.insertBefore(guide, $('#navSettings')); pages.insertBefore(phrases, $('#navSettings'));
+    function peds() { return CH.modes.get() === 'peds'; }
+    var demo = $('#demoBtn'); demo.className = '';
+    bar.appendChild(el('div', { class: 'side-end' }, [demo,
+      button('Save image', 'sideSave', function () { home(); if (peds()) $('#gazeSave').click(); else CH.savePicture(); }),
+      button('New drawing', 'sideNew', function () { home(); $(peds() ? '#gazeClear' : '#clearDrawing').click(); $('#typeBox').focus(); })]));
+    // on a phone the menu slides in, and the pages used most sit along the bottom
+    function drawer(on) { root.classList.toggle('drawer', on); if (on) bar.querySelector('.spec button').focus(); }
+    var menu = button('', 'menuBtn', function () { drawer(true); }); menu.setAttribute('aria-label', 'Menu');
+    bar.parentNode.insertBefore(el('div', { class: 'mtop' }, [menu, brand.cloneNode(true)]), bar.nextSibling);
+    var scrim = el('div', { class: 'scrim' }); bar.parentNode.insertBefore(scrim, bar.nextSibling);
+    scrim.addEventListener('click', function () { drawer(false); });
+    bar.addEventListener('click', function () { root.classList.remove('drawer'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') root.classList.remove('drawer'); });
+    var tabs = el('nav', { class: 'btabs', 'aria-label': 'Main' });
+    [['retina', 'Retina'], ['front', 'Anterior'], ['peds', 'Movements']].forEach(function (m) {
+      var b = button(m[1], 'tab-' + m[0], function () { spec.querySelector('[data-mode="' + m[0] + '"]').click(); }); b.setAttribute('data-tab', m[0]); tabs.appendChild(b);
+    });
+    var tf = button('Findings', 'tab-find', function () { $('#navFindings').click(); }); tf.setAttribute('data-tab', 'findings'); tabs.appendChild(tf);
+    var tm = button('More', 'tab-more', function () { drawer(true); }); tm.setAttribute('data-tab', 'more'); tabs.appendChild(tm);
+    document.body.appendChild(tabs);
     function home() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); CH.showView('chart'); }
     spec.addEventListener('click', home); brand.addEventListener('click', home);
     // eye, words, Draw, Dictate: one row
     form.insertBefore($('#eyeInd'), form.firstChild);
     form.appendChild($('#micBtn'));
     $('#typeBox').setAttribute('aria-label', 'Findings'); $('#typeBox').rows = 1;
-    // the answer to the last line, and what can be done about it, share the row under the box
-    var row = el('div', { class: 'under' }); $('#log').parentNode.insertBefore(row, $('#log')); row.appendChild($('#log'));
-    row.appendChild(el('div', { class: 'foot' }, [$('#undoBtn'), $('#redoBtn'),
+    // the name of the view, and what can be done with the drawing, sit above the box
+    var con = $('.console');
+    con.insertBefore(el('div', { class: 'page-head' }, [el('h1', {}, [['retina', 'Retina'], ['front', 'Anterior segment'], ['peds', 'Eye movements']].map(function (m) { return el('span', { 'data-for': m[0], text: m[1] }); })),
+      el('div', { class: 'foot' }, [$('#undoBtn'), $('#redoBtn'),
       button('Clear', 'clearDrawing', function () {
         // the view that is not on screen is cleared as well, so say so
         var here = CH.modes.get() === 'front' ? 'anterior' : 'fundus', r = CH.store.state.record, hidden = r.findings.concat(r.undrawn || []).some(function (f) { return f.chart !== here; });
         CH.store.clearDrawing(); if (hidden) CH.toast('Retina and Anterior segment cleared', 8000, function () { CH.store.undo(); });
       }),
-      button('Save image', 'saveImage', CH.savePicture)]));
-    // settings: listening, the doctor's own phrases, and what to say
+      button('Save image', 'saveImage', CH.savePicture)])]), con.firstChild);
+    // the colour code is open where there is room for it
+    if (window.innerWidth > 820) Array.prototype.forEach.call(document.querySelectorAll('.key'), function (k) { k.open = true; });
+    // settings: listening
     var set = $('#view-settings'), old = $('#settings');
     var voice = el('div', { class: 'set-group' }, [el('h3', { text: 'Voice' })]);
     Array.prototype.slice.call(old.children).forEach(function (c) { if (c.tagName !== 'SUMMARY') voice.appendChild(c); });
     old.remove();
-    var demo = $('#demoBtn'); demo.className = '';
-    var say = button('What to say', 'sayBtn', function () { location.hash = 'guide'; });
     set.appendChild(el('div', { class: 'view-head' }, [el('h2', { text: 'Settings' })]));
     set.appendChild(voice);
-    set.appendChild(el('div', { class: 'set-group' }, [el('h3', { text: 'Help' }), el('div', { class: 'set-links' }, [say, demo])]));
-    set.appendChild($('#view-macros'));
     // the first-visit notice is one line under the top row
     var notice = $('#firstVisit'); if (notice) { $('.shell').parentNode.insertBefore(notice, $('.shell')); $('#fvOk').textContent = 'OK'; }
     // a finding for the other part of the eye brings that drawing up
