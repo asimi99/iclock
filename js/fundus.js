@@ -1537,6 +1537,14 @@
     c.spare = f.type === 'ga' && ((f.attrs && f.attrs.says) || []).indexOf('sparing the fovea') >= 0;
     const fn = glyph && Object.prototype.hasOwnProperty.call(G, glyph) ? G[glyph] : fallbackGlyph;
     const res = fn(c);
+    // "dot blot hemorrhages in all four quadrants": a patch in each, not one patch at the top
+    if (g.full && def && def.geom === 'point' && f.loc && f.loc.clock == null) {
+      const each = [1.5, 4.5, 7.5, 10.5].map(h => {
+        const q = Object.assign({}, f, { loc: Object.assign({}, f.loc, { full: false, clock: h, clockFrom: null, clockTo: null, quadrant: null }) });
+        return fn(makeCtx(q, def, CH.geo.resolveFundus(q), eye));
+      });
+      res.body = each.map(e => e.body).join(''); res.fp = each[0].fp; res.anchor = each[0].anchor; res.obst = [].concat.apply([], each.map(e => e.obst || (e.fp.k === 'c' ? [{ x: e.fp.x, y: e.fp.y, r: e.fp.r }] : []))); res.cue = null;
+    }
     const fp = res.fp;
     const said = labels && f.id != null ? labels[f.id] : null;
     // A treated lesion carries a ring of laser dots; the callout and its neighbours keep clear of it.

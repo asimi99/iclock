@@ -518,6 +518,12 @@
     // it had just asked which eye, and this is only an eye: the answer goes with what was asked about
     const only = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+|in\s+)?(?:the\s+)?(right(?:\s+eye)?|left(?:\s+eye)?|both(?:\s+eyes)?|OD|OS|OU)\s*[.,]?\s*$/i), asked = only && whichEye();
     if (asked) { const e = only[1].toLowerCase(); return hearAll((/^(?:r|od)/.test(e) ? 'right eye ' : /^(?:l|os)/.test(e) ? 'left eye ' : 'both eyes ') + asked, source); }
+    // it had just asked where, and this is only an hour or two
+    const hrs = CH.drawOnly && String(text).match(/^\s*(?:it'?s\s+)?(?:at|from)?\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?)(?:\s*(?:-|\u2013|to)\s*((?:1[0-2]|[1-9])(?::[0-5]\d)?))?\s*(?:o'?\s?clock)?\s*\.?\s*$/i);
+    if (hrs) {
+      const last = state.record.findings.filter(f => f.id === state.lastFindingId)[0] || state.record.findings[state.record.findings.length - 1];
+      if (last && CH.geo.resolve(last).placed === false) text = hrs[2] ? 'from ' + hrs[1] + ' to ' + hrs[2] + " o'clock" : 'at ' + hrs[1] + " o'clock";
+    }
     if (!runOn) { store.newBatch(); store.newStep(); }
     if (CH.modes && CH.modes.get() === 'peds') { CH.modes.take(text, source); return { parts: [], held: [] }; }
     const plan = CH.hearing.parts(text, { voice: source === 'voice', ctx: state.ctx, profile: state.profile, retina: !CH.modes || CH.modes.get() === 'retina' });

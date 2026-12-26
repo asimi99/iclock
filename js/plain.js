@@ -55,6 +55,29 @@
       .replace(re('\\b(' + lesion() + ')\\s+r\\/o(?![\\w\'])', 'gi'), 'possible $1').replace(/\br\/o\s+(?=[a-z])/gi, 'possible ')
       .replace(/\bpost\.?\s+(?=to\s+(?:the\s+)?(?:ora|equator|limbus|lens|arcades?)\b|synechiae?\b|vitreous\b|pole\b|capsul)/gi, 'posterior ')
       .replace(/\bin\s+(?:a\s+)?good\s+position\b/gi, 'in place')
+      // "macula's on", "tractional RD", "spares the fovea", "from like 10 to 2", "@ 0200"
+      .replace(/\b(mac(?:ula)?)'?s\s+(?=(?:still\s+|now\s+)*(?:on|off|attached|detached)\b)/gi, '$1 ')
+      .replace(/\b(mac(?:ula)?)\s+(?:still|now)\s+(?=(?:on|off|attached|detached)\b)/gi, '$1 ')
+      .replace(/\btractional\s+(?:RD|detachment)\b/gi, 'tractional retinal detachment')
+      .replace(/\bspares\s+(?=(?:the\s+)?(?:fovea|macula)\b)/gi, 'sparing ')
+      .replace(re('\\b(from|at|to)\\s+(?:like|maybe|say)\\s+(?=' + HOUR + '(?![\\w%]))', 'gi'), '$1 ')
+      .replace(/(@|\bat)\s*0([1-9])(00|30)\b/gi, function (m, a, h, mm) { return 'at ' + h + (mm === '30' ? ':30' : " o'clock"); })
+      .replace(/\bjust\s+(above|below)\s+(?=(?:the\s+)?(?:fovea|macula|disc|disk)\b)/gi, '$1 ')
+      .replace(/\b(above|below)\s+(?=(?:the\s+)?(?:fovea|disc|disk)\b)/gi, function (m, a) { return /^a/i.test(a) ? 'superior to ' : 'inferior to '; })
+      // "the right has a tear at 12 and the left has one at 6"
+      .replace(/\bthe\s+(right|left)\s+(?=(?:has|had|shows|one\s+(?:at|from|has))\b)/gi, '$1 eye ')
+      // "lattice at 6 left, tear at 5 right eye": the bare word is an eye when the other one is named in full
+      .replace(/(?:[^.;\n]|\.(?=\d))+/g, function (s) {
+        return s.replace(/(\S+)(\s+)(right|left)(?=\s*(?:,|and\b|$))/gi, function (m, w, gap, e) {
+          var o = /^r/i.test(e) ? '(?:left\\s+eye|OS|LE)' : '(?:right\\s+eye|OD|RE)';
+          return re('\\b' + o + '\\b').test(s) && !/^(?:in|on|to|the|gaze|than|up|down|and|or|of)$/i.test(w) ? w + gap + e + ' eye' : m;
+        });
+      })
+      // "no RD, PVD present": the PVD is there
+      .replace(re('(\\b(?:no|without)\\b[^.;\\n]*?),\\s*(?:and\\s+)?((?:(?!(?:no|or|nor|and|not|without)\\b)[a-z-]+\\s+){0,2}?' + lesion() + ')\\s+(?:is\\s+|are\\s+)?present\\b', 'gi'), '$1. $2')
+      // "atrophic hole in the lattice at 12": one hole at 12, in lattice already told
+      .replace(re('\\b((?:hole|tear|break)s?)\\s+(?:with)?in\\s+(?:the\\s+|an?\\s+)?(?:area\\s+of\\s+|patch\\s+of\\s+)?lattice(?:\\s+degeneration)?\\s+(at\\s+' + HOUR + ')', 'gi'), function (m, h, at, off, all) { return /\blattice\b/i.test(all.slice(0, off)) ? h + ' ' + at : m; })
+      .replace(re('\\b((?:superior|inferior|nasal|temporal|(?:supero|infero)(?:nasal|temporal))\\s+)?(lattice(?:\\s+degeneration)?|t?rr?d|retinal\\s+detachment)\\s*,\\s*(?:from\\s+)?(' + HOUR + '\\s*(?:-|\u2013|to)\\s*' + HOUR + ')(?=\\s*(?:[,.;]|$))', 'gi'), '$1$2 from $3')
       // "RD inferior involving the macula": the macula is off, and the detachment stays where it was said to be
       .replace(/(\b(?:t?rr?d|(?:retinal|tractional)\s+detachment)\b[^.;\n]*?)[\s,]+(?:(?:and\s+)?(?:is\s+)?(?:now\s+)?(?:involving|involves)\s+(?:the\s+)?(?:macula|fovea|mac)|with\s+(?:macular?|foveal?)\s+involvement)\b(?!\s+(?:hole|pucker|edema))/gi, function (m, a) { return /\b(?:not|no|without|possibly)$/i.test(a) ? m : /\b(?:nearly|almost)$/i.test(a) ? a.replace(/[\s,]+\w+$/, '') + ', macula on' : a + ', macula off'; })
       .replace(re('(\\bat\\s+)(' + HOUR + ')\\s*,?\\s*or\\s+(?:at\\s+)?(' + HOUR + ')(?=\\s*(?:[,.;]|$))', 'gi'), '$1$2, or possibly $3')
@@ -268,6 +291,9 @@
     if (/\b(?:no|not|without|denies|possible|possibly|probable|suspected|query|vs|versus)\b/i.test(s)) return s;
     return s.replace(re('\\b(' + ((CH.summary && CH.summary.noMark) || 'n?pdr') + ')\\s*(?:,|with\\b)\\s*(?=(?!no\\b)[a-z]{3,})', 'gi'), '$1. ')
       .replace(re('(\\b' + lesion() + '\\b[^.,;]*?)\\s*,\\s*(?:and\\s+)?(?=(?:(?:[0-4]\\s?\\+|mild|moderate|severe|small|large|tiny|big|scattered|dense|diffuse|extensive|few|a\\s+few|several|multiple|many|occasional|rare|early|subtle|old|chronic|new|fresh)\\s+)+(?!(?:\\w+\\s+){0,3}(?:cuff|fluid|srf)\\b)(?:\\w+\\s+)?' + lesion() + '\\b)', 'gi'), '$1. ')
+      // "CWS, disc hemorrhage at 5", "exudates, peripapillary atrophy": the disc belongs to the second
+      .replace(re('(\\b' + lesion() + '\\b[^.,;]*?)\\s*,\\s*(?:and\\s+)?(?=(?:optic\\s+)?(?:disc|disk|peripapillary|macular|foveal)\\s+(?:' + lesion() + '|atrophy|edema|pallor|drusen)\\b)', 'gi'), '$1. ')
+      .replace(/\b(peripapillary\s+atrophy|ppa)\s*,\s*(?=(?!no\b)[a-z])/gi, '$1. ')
       // "1+ flare, 2 mm hypopyon", "CNV with 2+ SRF": the number goes with what follows it
       .replace(re('(\\b(?:cells?|flare)\\b)\\s*(?:,|and\\b|with\\b)\\s*(?=\\d+(?:\\.\\d+)?\\s*(?:mm|%)\\s+(?:\\w+\\s+)?' + lesion() + '\\b)', 'gi'), '$1. ')
       .replace(re('(\\b' + lesion() + '\\b[^.,;]*?)\\s+(?:with|and)\\s+(?=(?:[0-4]\\s?\\+|trace)\\s*' + lesion() + '\\b(?![^.;]*\\b' + EYE + '))', 'gi'), '$1. ')
