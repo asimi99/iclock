@@ -11,10 +11,11 @@
     var c = INKS[k];
     grads += '<radialGradient id="ic-' + k + '" cx="46%" cy="42%" r="70%"><stop offset="0" stop-color="' + c[1] + '"/><stop offset=".55" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[2] + '"/></radialGradient>';
   });
+  // The ground under the retina is a neutral grey: blue there would read as detached retina.
   function defs(w, h) {
     return '<defs>' + grads +
-      '<radialGradient id="ic-fundus" gradientUnits="userSpaceOnUse" cx="220" cy="220" r="186"><stop offset="0" stop-color="#f6c9ae" stop-opacity=".15"/><stop offset=".6" stop-color="#f3bfa2" stop-opacity=".09"/><stop offset="1" stop-color="#eeb597" stop-opacity=".04"/></radialGradient>' +
-      '<radialGradient id="ic-limbus" gradientUnits="userSpaceOnUse" cx="220" cy="165" r="66"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3b2f2a" stop-opacity=".13"/></radialGradient>' +
+      '<radialGradient id="ic-fundus" gradientUnits="userSpaceOnUse" cx="220" cy="220" r="186"><stop offset="0" stop-color="#8f96a3" stop-opacity=".07"/><stop offset=".6" stop-color="#8f96a3" stop-opacity=".05"/><stop offset="1" stop-color="#8f96a3" stop-opacity=".03"/></radialGradient>' +
+      '<radialGradient id="ic-limbus" gradientUnits="userSpaceOnUse" cx="220" cy="165" r="66"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1c2747" stop-opacity=".13"/></radialGradient>' +
       '<filter id="ic-hand" filterUnits="userSpaceOnUse" x="0" y="0" width="' + w + '" height="' + h + '" color-interpolation-filters="sRGB">' +
         '<feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="7" result="n"/>' +
         '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
@@ -24,7 +25,7 @@
         '<feMerge><feMergeNode in="sh"/><feMergeNode in="b"/></feMerge></filter>' +
       '<filter id="ic-grain" filterUnits="userSpaceOnUse" x="0" y="0" width="' + w + '" height="' + h + '" color-interpolation-filters="sRGB">' +
         '<feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" seed="11" result="n"/>' +
-        '<feColorMatrix in="n" type="matrix" values="0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .24  0 0 0 .26 -.1" result="g"/>' +
+        '<feColorMatrix in="n" type="matrix" values="0 0 0 0 .42  0 0 0 0 .43  0 0 0 0 .47  0 0 0 .2 -.08" result="g"/>' +
         '<feComposite in="g" in2="SourceGraphic" operator="in"/></filter>' +
       '</defs>';
   }
