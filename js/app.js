@@ -663,7 +663,7 @@
     if (!c) {
       c = el('div', { id: 'demoCap', class: 'demo-cap', role: 'status' });
       c.innerHTML = '<span class="who"></span><span class="said"></span><span class="cap-tag"></span><button type="button" class="quiet" id="demoMute"></button><button type="button" class="quiet" id="demoStop">Stop demo</button>';
-      const bar = document.querySelector('header.bar, .bar'); bar.parentNode.insertBefore(c, bar.nextSibling);
+      const bar = document.querySelector('.mtop') || document.querySelector('header.bar, .bar'); bar.parentNode.insertBefore(c, bar.nextSibling);
       c.querySelector('#demoStop').addEventListener('click', () => { if (playing) finishDemo(); });
       c.querySelector('#demoMute').addEventListener('click', () => { demoMuted = !demoMuted; if (demoMuted) hush(); c.querySelector('#demoMute').textContent = demoMuted ? 'Sound on' : 'Mute'; });
     }
@@ -698,7 +698,7 @@
     const key = state.demo || 'tear';
     const lines = CH.demo.load(key, 'stage'), chat = (CH.demo.chat && CH.demo.chat[key]) || {};
     const interim = $('#interim');
-    const at = name => 'audio/' + key + '/' + name + '.mp3?v=21';
+    const at = name => 'audio/' + key + '/' + name + '.mp3?v=45';
     for (let i = 0; i < lines.length && playing && !over; i++) {
       // the talk in the room first: heard, shown, and left off the chart
       let j = 0; for (const t of (chat[i] || [])) { if (!playing || over) break; caption(t[0], t[1], 'talk'); await say(t[1], t[0], at('t' + i + '_' + j)); j++; await wait(220); }
