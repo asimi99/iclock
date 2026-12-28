@@ -59,13 +59,13 @@
    * It is ordinary talk: it is spoken and captioned during the demo and is never charted. */
   D.chat = {
     tear: {
-      0: [['Doctor', "Morning, Avery. So, what's been going on?"], ['Patient', "Well, I've been getting these flashes in my right eye, and a whole bunch of new floaters. It's been about three days now."]],
-      1: [['Doctor', "Okay. Any curtain or shadow coming across your vision?"], ['Patient', "No, nothing like that."], ['Doctor', "Good. And no diabetes or blood pressure issues?"], ['Patient', "Nope, I'm pretty healthy."]],
-      2: [['Doctor', "Alright, your drops have kicked in, so let's take a look."]],
-      4: [['Doctor', "Chin on the rest for me, and just look straight ahead."]],
-      9: [['Doctor', "Now look up and to your left. Perfect, hold it right there."], ['Patient', "Is everything okay?"], ['Doctor', "So, I can see a small tear up here. Just give me a second, and I'll map it out."]],
-      14: [['Doctor', "Okay, let's check the other side."]],
-      16: [['Patient', "So, what happens now?"], ['Doctor', "Well, the tear's got a little fluid around it, so I'd like to seal it with laser today. It's quick, and you'll go home right after."]],
+      0: [['Doctor', "Good morning, Avery. What brings you in today?"], ['Patient', "Well, I've been getting these flashes in my right eye, and a whole bunch of new floaters. It's been about three days now."]],
+      1: [['Doctor', "I see. Have you noticed a curtain or shadow across your vision?"], ['Patient', "No, nothing like that."], ['Doctor', "Good. Any history of diabetes or high blood pressure?"], ['Patient', "Nope, I'm pretty healthy."]],
+      2: [['Doctor', "Your drops have taken effect, so let's have a look."]],
+      4: [['Doctor', "Please rest your chin here, and look straight ahead."]],
+      9: [['Doctor', "Now look up and to your left. Good, please hold it there."], ['Patient', "Is everything okay?"], ['Doctor', "I can see a small tear here. Give me a moment, and I'll map it out."]],
+      14: [['Doctor', "Now let's examine the other eye."]],
+      16: [['Patient', "So, what happens now?"], ['Doctor', "There is some fluid around the tear, so I recommend sealing it with laser today. It's a quick procedure, and you'll go home right after."]],
       18: [['Patient', "Okay, that's a relief. When should I come back?"]],
     },
   };
